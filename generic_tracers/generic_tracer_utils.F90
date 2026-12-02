@@ -1068,16 +1068,18 @@ contains
     allocate(g_tracer%field(isd:ied,jsd:jed,nk,ntau));  g_tracer%field(:,:,:,:) = g_tracer%initial_value
     g_tracer%field_3d => remap_bounds(isd, jsd, 1, g_tracer%field(:,:,:,1))
 
-    if(g_tracer%prog) then
-       allocate(g_tracer%tendency(isd:ied,jsd:jed,nk));
-       g_tracer%tendency(:,:,:) = 0.0
-       allocate(g_tracer%vdiffuse_impl(isd:ied,jsd:jed,nk))
-       g_tracer%vdiffuse_impl(:,:,:) = 0.0
-       allocate(g_tracer%vdiffusec_impl(isd:ied,jsd:jed,nk))
-       g_tracer%vdiffusec_impl(:,:,:) = 0.0
-       allocate(g_tracer%boundary_forcing_tend(isd:ied,jsd:jed,nk))
-       g_tracer%boundary_forcing_tend(:,:,:) = 0.0
-    endif
+    ! wjj: modified (2026-10-19), the four prog-only 3D arrays below are allocated in g_tracer_register_diag instead,
+    !      and only when their diagnostics are requested (memory saving for ESM4.5-PDAF; every use is guarded)
+    !if(g_tracer%prog) then
+    !   allocate(g_tracer%tendency(isd:ied,jsd:jed,nk));
+    !   g_tracer%tendency(:,:,:) = 0.0
+    !   allocate(g_tracer%vdiffuse_impl(isd:ied,jsd:jed,nk))
+    !   g_tracer%vdiffuse_impl(:,:,:) = 0.0
+    !   allocate(g_tracer%vdiffusec_impl(isd:ied,jsd:jed,nk))
+    !   g_tracer%vdiffusec_impl(:,:,:) = 0.0
+    !   allocate(g_tracer%boundary_forcing_tend(isd:ied,jsd:jed,nk))
+    !   g_tracer%boundary_forcing_tend(:,:,:) = 0.0
+    !endif
 
     if(g_tracer%flux_gas) then
        allocate(g_tracer%alpha(isd:ied,jsd:jed));g_tracer%alpha=0.0
@@ -1270,6 +1272,32 @@ contains
          'Boundary forcing tendency concentration of ' // trim(g_tracer%alias), &
          trim('mol kg-1 s-1'),                  &
          missing_value = -1.0e+20)
+
+    ! wjj: modified (2026-10-19), allocate the prog-only diagnostic arrays here, only if their diagnostics are requested
+    !      (moved from g_tracer_init; all uses are guarded by these ids: g_tracer_send_diag, g_tracer_vertdiff_G,
+    !       MOM_generic_tracer boundary forcing diagnostic)
+    if (g_tracer%prog) then
+       if (g_tracer%diag_id_aux .gt. 0 .and. .not. associated(g_tracer%tendency)) then
+          allocate(g_tracer%tendency(g_tracer_com%isd:g_tracer_com%ied, &
+                                     g_tracer_com%jsd:g_tracer_com%jed, g_tracer_com%nk))
+          g_tracer%tendency(:,:,:) = 0.0
+       endif
+       if ((g_tracer%diag_id_vdiffuse_impl .gt. 0 .or. g_tracer%diag_id_vdiffusec_impl .gt. 0) &
+           .and. .not. _ALLOCATED(g_tracer%vdiffuse_impl)) then
+          allocate(g_tracer%vdiffuse_impl(g_tracer_com%isd:g_tracer_com%ied, &
+                                          g_tracer_com%jsd:g_tracer_com%jed, g_tracer_com%nk))
+          g_tracer%vdiffuse_impl(:,:,:) = 0.0
+          allocate(g_tracer%vdiffusec_impl(g_tracer_com%isd:g_tracer_com%ied, &
+                                           g_tracer_com%jsd:g_tracer_com%jed, g_tracer_com%nk))
+          g_tracer%vdiffusec_impl(:,:,:) = 0.0
+       endif
+       if (g_tracer%diag_id_boundary_forcing_tend .gt. 0 .and. &
+           .not. _ALLOCATED(g_tracer%boundary_forcing_tend)) then
+          allocate(g_tracer%boundary_forcing_tend(g_tracer_com%isd:g_tracer_com%ied, &
+                                                  g_tracer_com%jsd:g_tracer_com%jed, g_tracer_com%nk))
+          g_tracer%boundary_forcing_tend(:,:,:) = 0.0
+       endif
+    endif
 
     string=trim(g_tracer%alias) // trim("_vdiff")
     g_tracer%diag_id_vdiff = g_register_diag_field(g_tracer%package_name, &

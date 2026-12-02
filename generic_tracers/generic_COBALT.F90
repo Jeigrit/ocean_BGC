@@ -335,10 +335,329 @@ contains
   subroutine generic_COBALT_register_diag(diag_list)
     type(g_diag_type), pointer :: diag_list
     integer        :: isc,iec,jsc,jec,isd,ied,jsd,jed,nk,ntau, axes(3), axesTi(3)
+    integer        :: n  ! wjj: added (2026-10-20), loop index for the lazy allocation below
     type(time_type):: init_time
     call g_tracer_get_common(isc,iec,jsc,jec,isd,ied,jsd,jed,nk,ntau,axes=axes,init_time=init_time)
     !
     call cobalt_reg_diagnostics(diag_list,axes,init_time,phyto,zoo,bact,cobalt)
+    ! wjj: added (2026-10-20), allocate COBALT diagnostic-only work arrays here, where the diagnostic ids are
+    !      known, and only when a diagnostic that reads them (directly or through derived 2D values) is
+    !      registered. These arrays were allocated unconditionally in user_allocate_arrays before.
+    if (any(bact(:)%id_jzloss_p > 0)) then
+      if (.not. allocated(bact(1)%jzloss_p)) then
+        allocate(bact(1)%jzloss_p(isd:ied,jsd:jed,nk))
+        bact(1)%jzloss_p        = 0.0
+      endif
+    endif
+    if (cobalt%id_btm_co3_sol_arag > 0 .or. &
+        cobalt%id_btm_omega_arag > 0 .or. &
+        cobalt%id_co3_sol_arag > 0 .or. &
+        cobalt%id_co3satarag > 0 .or. &
+        cobalt%id_co3sataragos > 0 .or. &
+        cobalt%id_sfc_co3_sol_arag > 0) then
+      if (.not. allocated(cobalt%co3_sol_arag)) then
+        allocate(cobalt%co3_sol_arag(isd:ied, jsd:jed, 1:nk))
+        cobalt%co3_sol_arag=0.0
+      endif
+    endif
+    if (cobalt%id_dissoc > 0 .or. &
+        cobalt%id_dissocos > 0) then
+      if (.not. allocated(cobalt%dissoc)) then
+        allocate(cobalt%dissoc(isd:ied, jsd:jed, 1:nk))
+        cobalt%dissoc=0.0
+      endif
+    endif
+    if (cobalt%id_irr_mix > 0) then
+      if (.not. allocated(cobalt%irr_mix)) then
+        allocate(cobalt%irr_mix(isd:ied, jsd:jed, 1:nk))
+        cobalt%irr_mix=0.0
+      endif
+    endif
+    if (cobalt%id_bddtalk > 0 .or. &
+        cobalt%id_jalk_plus_btm > 0) then
+      if (.not. allocated(cobalt%jalk_plus_btm)) then
+        allocate(cobalt%jalk_plus_btm(isd:ied, jsd:jed, 1:nk))
+        cobalt%jalk_plus_btm=0.0
+      endif
+    endif
+    if (cobalt%id_jalkh > 0) then
+      if (.not. allocated(cobalt%jalkh)) then
+        allocate(cobalt%jalkh(isd:ied, jsd:jed, 1:nk))
+        cobalt%jalkh=0.0
+      endif
+    endif
+    if (cobalt%id_bddtdic > 0 .or. &
+        cobalt%id_jdic_plus_btm > 0) then
+      if (.not. allocated(cobalt%jdic_plus_btm)) then
+        allocate(cobalt%jdic_plus_btm(isd:ied, jsd:jed, 1:nk))
+        cobalt%jdic_plus_btm=0.0
+      endif
+    endif
+    if (cobalt%id_jdich > 0) then
+      if (.not. allocated(cobalt%jdich)) then
+        allocate(cobalt%jdich(isd:ied, jsd:jed, 1:nk))
+        cobalt%jdich=0.0
+      endif
+    endif
+    if (cobalt%id_bddtdin > 0) then
+      if (.not. allocated(cobalt%jdin_plus_btm)) then
+        allocate(cobalt%jdin_plus_btm(isd:ied, jsd:jed, 1:nk))
+        cobalt%jdin_plus_btm=0.0
+      endif
+    endif
+    if (cobalt%id_darag > 0 .or. &
+        cobalt%id_jdiss_cadet_arag_plus_btm > 0) then
+      if (.not. allocated(cobalt%jdiss_cadet_arag_plus_btm)) then
+        allocate(cobalt%jdiss_cadet_arag_plus_btm(isd:ied, jsd:jed, 1:nk))
+        cobalt%jdiss_cadet_arag_plus_btm=0.0
+      endif
+    endif
+    if (cobalt%id_dcalc > 0 .or. &
+        cobalt%id_jdiss_cadet_calc_plus_btm > 0) then
+      if (.not. allocated(cobalt%jdiss_cadet_calc_plus_btm)) then
+        allocate(cobalt%jdiss_cadet_calc_plus_btm(isd:ied, jsd:jed, 1:nk))
+        cobalt%jdiss_cadet_calc_plus_btm=0.0
+      endif
+    endif
+    if (cobalt%id_bddtdife > 0) then
+      if (.not. allocated(cobalt%jfed_plus_btm)) then
+        allocate(cobalt%jfed_plus_btm(isd:ied, jsd:jed, 1:nk))
+        cobalt%jfed_plus_btm=0.0
+      endif
+    endif
+    if (cobalt%id_jndeth > 0) then
+      if (.not. allocated(cobalt%jndeth)) then
+        allocate(cobalt%jndeth(isd:ied, jsd:jed, 1:nk))
+        cobalt%jndeth=0.0
+      endif
+    endif
+    if (cobalt%id_bddtdin > 0 .or. &
+        cobalt%id_jnh4_plus_btm > 0) then
+      if (.not. allocated(cobalt%jnh4_plus_btm)) then
+        allocate(cobalt%jnh4_plus_btm(isd:ied, jsd:jed, 1:nk))
+        cobalt%jnh4_plus_btm=0.0
+      endif
+    endif
+    if (cobalt%id_jnh4h > 0) then
+      if (.not. allocated(cobalt%jnh4h)) then
+        allocate(cobalt%jnh4h(isd:ied, jsd:jed, 1:nk))
+        cobalt%jnh4h=0.0
+      endif
+    endif
+    if (cobalt%id_bddtdin > 0) then
+      if (.not. allocated(cobalt%jno3_plus_btm)) then
+        allocate(cobalt%jno3_plus_btm(isd:ied, jsd:jed, 1:nk))
+        cobalt%jno3_plus_btm=0.0
+      endif
+    endif
+    if (cobalt%id_jno3h > 0) then
+      if (.not. allocated(cobalt%jno3h)) then
+        allocate(cobalt%jno3h(isd:ied, jsd:jed, 1:nk))
+        cobalt%jno3h=0.0
+      endif
+    endif
+    if (cobalt%id_jo2_plus_btm > 0) then
+      if (.not. allocated(cobalt%jo2_plus_btm)) then
+        allocate(cobalt%jo2_plus_btm(isd:ied, jsd:jed, 1:nk))
+        cobalt%jo2_plus_btm=0.0
+      endif
+    endif
+    if (cobalt%id_jo2h > 0) then
+      if (.not. allocated(cobalt%jo2h)) then
+        allocate(cobalt%jo2h(isd:ied, jsd:jed, 1:nk))
+        cobalt%jo2h=0.0
+      endif
+    endif
+    if (cobalt%id_bddtdip > 0) then
+      if (.not. allocated(cobalt%jpo4_plus_btm)) then
+        allocate(cobalt%jpo4_plus_btm(isd:ied, jsd:jed, 1:nk))
+        cobalt%jpo4_plus_btm=0.0
+      endif
+    endif
+    if (cobalt%id_jpo4h > 0) then
+      if (.not. allocated(cobalt%jpo4h)) then
+        allocate(cobalt%jpo4h(isd:ied, jsd:jed, 1:nk))
+        cobalt%jpo4h=0.0
+      endif
+    endif
+    if (cobalt%id_jprod_nh4_plus_btm > 0 .or. &
+        cobalt%id_remoc > 0) then
+      if (.not. allocated(cobalt%jprod_nh4_plus_btm)) then
+        allocate(cobalt%jprod_nh4_plus_btm(isd:ied, jsd:jed, 1:nk))
+        cobalt%jprod_nh4_plus_btm=0.0
+      endif
+    endif
+    if (cobalt%id_bddtdisi > 0) then
+      if (.not. allocated(cobalt%jsio4_plus_btm)) then
+        allocate(cobalt%jsio4_plus_btm(isd:ied, jsd:jed, 1:nk))
+        cobalt%jsio4_plus_btm=0.0
+      endif
+    endif
+    if (cobalt%id_jsio4h > 0) then
+      if (.not. allocated(cobalt%jsio4h)) then
+        allocate(cobalt%jsio4h(isd:ied, jsd:jed, 1:nk))
+        cobalt%jsio4h=0.0
+      endif
+    endif
+    if (cobalt%id_chldiat > 0 .or. &
+        cobalt%id_chldiatos > 0 .or. &
+        cobalt%id_nlg_diatoms > 0 .or. &
+        cobalt%id_phydiat > 0 .or. &
+        cobalt%id_phydiatos > 0) then
+      if (.not. allocated(cobalt%nlg_diatoms)) then
+        allocate(cobalt%nlg_diatoms(isd:ied, jsd:jed, 1:nk))
+        cobalt%nlg_diatoms=0.0
+      endif
+    endif
+    if (cobalt%id_chlmisc > 0 .or. &
+        cobalt%id_chlmiscos > 0 .or. &
+        cobalt%id_nlg_misc > 0 .or. &
+        cobalt%id_phymisc > 0 .or. &
+        cobalt%id_phymiscos > 0) then
+      if (.not. allocated(cobalt%nlg_misc)) then
+        allocate(cobalt%nlg_misc(isd:ied, jsd:jed, 1:nk))
+        cobalt%nlg_misc=0.0
+      endif
+    endif
+    if (cobalt%id_chldiat > 0 .or. &
+        cobalt%id_chldiatos > 0 .or. &
+        cobalt%id_nmd_diatoms > 0 .or. &
+        cobalt%id_phydiat > 0 .or. &
+        cobalt%id_phydiatos > 0) then
+      if (.not. allocated(cobalt%nmd_diatoms)) then
+        allocate(cobalt%nmd_diatoms(isd:ied, jsd:jed, 1:nk))
+        cobalt%nmd_diatoms=0.0
+      endif
+    endif
+    if (cobalt%id_chlmisc > 0 .or. &
+        cobalt%id_chlmiscos > 0 .or. &
+        cobalt%id_nmd_misc > 0 .or. &
+        cobalt%id_phymisc > 0 .or. &
+        cobalt%id_phymiscos > 0) then
+      if (.not. allocated(cobalt%nmd_misc)) then
+        allocate(cobalt%nmd_misc(isd:ied, jsd:jed, 1:nk))
+        cobalt%nmd_misc=0.0
+      endif
+    endif
+    if (cobalt%id_o2sat > 0 .or. &
+        cobalt%id_o2satos > 0) then
+      if (.not. allocated(cobalt%o2sat)) then
+        allocate(cobalt%o2sat(isd:ied, jsd:jed, 1:nk))
+        cobalt%o2sat=0.0
+      endif
+    endif
+    if (cobalt%id_tot_layer_int_alk > 0 .or. &
+        cobalt%id_wc_vert_int_alk > 0) then
+      if (.not. allocated(cobalt%tot_layer_int_alk)) then
+        allocate(cobalt%tot_layer_int_alk(isd:ied, jsd:jed, 1:nk))
+        cobalt%tot_layer_int_alk=0.0
+      endif
+    endif
+    if (cobalt%id_tot_layer_int_c > 0 .or. &
+        cobalt%id_wc_vert_int_c > 0) then
+      if (.not. allocated(cobalt%tot_layer_int_c)) then
+        allocate(cobalt%tot_layer_int_c(isd:ied, jsd:jed,1:nk))
+        cobalt%tot_layer_int_c=0.0
+      endif
+    endif
+    if (cobalt%id_intdic > 0 .or. &
+        cobalt%id_wc_vert_int_dic > 0) then
+      if (.not. allocated(cobalt%tot_layer_int_dic)) then
+        allocate(cobalt%tot_layer_int_dic(isd:ied, jsd:jed, 1:nk))
+        cobalt%tot_layer_int_dic=0.0
+      endif
+    endif
+    if (cobalt%id_intdoc > 0 .or. &
+        cobalt%id_wc_vert_int_doc > 0) then
+      if (.not. allocated(cobalt%tot_layer_int_doc)) then
+        allocate(cobalt%tot_layer_int_doc(isd:ied, jsd:jed, 1:nk))
+        cobalt%tot_layer_int_doc=0.0
+      endif
+    endif
+    if (cobalt%id_tot_layer_int_fe > 0 .or. &
+        cobalt%id_wc_vert_int_fe > 0) then
+      if (.not. allocated(cobalt%tot_layer_int_fe)) then
+        allocate(cobalt%tot_layer_int_fe(isd:ied, jsd:jed,1:nk))
+        cobalt%tot_layer_int_fe=0.0
+      endif
+    endif
+    if (cobalt%id_tot_layer_int_n > 0 .or. &
+        cobalt%id_wc_vert_int_n > 0) then
+      if (.not. allocated(cobalt%tot_layer_int_n)) then
+        allocate(cobalt%tot_layer_int_n(isd:ied, jsd:jed, 1:nk))
+        cobalt%tot_layer_int_n=0.0
+      endif
+    endif
+    if (cobalt%id_tot_layer_int_o2 > 0 .or. &
+        cobalt%id_wc_vert_int_o2 > 0) then
+      if (.not. allocated(cobalt%tot_layer_int_o2)) then
+        allocate(cobalt%tot_layer_int_o2(isd:ied, jsd:jed, 1:nk))
+        cobalt%tot_layer_int_o2=0.0
+      endif
+    endif
+    if (cobalt%id_tot_layer_int_p > 0 .or. &
+        cobalt%id_wc_vert_int_p > 0) then
+      if (.not. allocated(cobalt%tot_layer_int_p)) then
+        allocate(cobalt%tot_layer_int_p(isd:ied, jsd:jed, 1:nk))
+        cobalt%tot_layer_int_p=0.0
+      endif
+    endif
+    if (cobalt%id_intpoc > 0 .or. &
+        cobalt%id_wc_vert_int_poc > 0) then
+      if (.not. allocated(cobalt%tot_layer_int_poc)) then
+        allocate(cobalt%tot_layer_int_poc(isd:ied, jsd:jed, 1:nk))
+        cobalt%tot_layer_int_poc=0.0
+      endif
+    endif
+    if (cobalt%id_tot_layer_int_si > 0 .or. &
+        cobalt%id_wc_vert_int_si > 0) then
+      if (.not. allocated(cobalt%tot_layer_int_si)) then
+        allocate(cobalt%tot_layer_int_si(isd:ied, jsd:jed, 1:nk))
+        cobalt%tot_layer_int_si=0.0
+      endif
+    endif
+    if (cobalt%id_intpp > 0 .or. &
+        cobalt%id_intppdiat > 0 .or. &
+        cobalt%id_intppdiaz > 0 .or. &
+        cobalt%id_intppmicro > 0 .or. &
+        cobalt%id_intppmisc > 0 .or. &
+        cobalt%id_intppnano > 0 .or. &
+        cobalt%id_intpppico > 0 .or. &
+        cobalt%id_jprod_allphytos_100 > 0 .or. &
+        cobalt%id_jprod_allphytos_200 > 0 .or. &
+        cobalt%id_jprod_diat_100 > 0 .or. &
+        cobalt%id_pp > 0 .or. &
+        cobalt%id_ppdiat > 0 .or. &
+        cobalt%id_ppdiaz > 0 .or. &
+        cobalt%id_ppmisc > 0 .or. &
+        cobalt%id_pppico > 0 .or. &
+        cobalt%id_wc_vert_int_npp > 0 .or. &
+        any(phyto(:)%id_jprod_n > 0) .or. &
+        any(phyto(:)%id_jprod_n_100 > 0)) then
+      do n = 1, NUM_PHYTO
+        if (.not. allocated(phyto(n)%jprod_n)) then
+          allocate(phyto(n)%jprod_n(isd:ied,jsd:jed,nk))
+          phyto(n)%jprod_n        = 0.0
+        endif
+      enddo
+    endif
+    if (any(zoo(:)%id_jhploss_p > 0)) then
+      do n = 1, NUM_ZOO
+        if (.not. allocated(zoo(n)%jhploss_p)) then
+          allocate(zoo(n)%jhploss_p(isd:ied,jsd:jed,nk))
+          zoo(n)%jhploss_p      = 0.0
+        endif
+      enddo
+    endif
+    if (any(zoo(:)%id_jzloss_p > 0)) then
+      do n = 1, NUM_ZOO
+        if (.not. allocated(zoo(n)%jzloss_p)) then
+          allocate(zoo(n)%jzloss_p(isd:ied,jsd:jed,nk))
+          zoo(n)%jzloss_p       = 0.0
+        endif
+      enddo
+    endif
+    ! wjj: end of added block (2026-10-20)
   end subroutine generic_COBALT_register_diag
 
   !
@@ -3664,7 +3983,10 @@ contains
           enddo
 
           ! Issue: evaluate what it would take to remove this variable
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%irr_mix)) then
           cobalt%irr_mix(i,j,k) = tmp_irrad * grid_tmask(i,j,k)
+          endif  ! wjj: added (2026-10-20)
 
           ! This acclimation irradiance variables saves the full depth structure (even in the mixed layer)
           ! We need it to determine when a mixed layer is "deep" for purposes of photoacclimation
@@ -3703,7 +4025,10 @@ contains
        enddo
 
        ! Issue: what would it take to remove irr_mix?
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%irr_mix)) then
        cobalt%irr_mix(i,j,1:kblt(i,j)) = tmp_irrad_ML / max(1.0e-6,tmp_hblt)
+       endif  ! wjj: added (2026-10-20)
     enddo;  enddo !} i,j
 
     deallocate(tmp_irr_band)
@@ -3808,7 +4133,10 @@ contains
           cobalt%f_chl(i,j,k) = cobalt%f_chl(i,j,k)+phyto(n)%chl(i,j,k)
 
           ! calculate net production by phytoplankton group
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           phyto(n)%jprod_n(i,j,k) = phyto(n)%mu(i,j,k)*phyto(n)%f_n(i,j,k)
+          endif  ! wjj: added (2026-10-20)
           ! diagnositic for average growth in the mixed layer (averaged below)
           phyto(n)%mu_mix(i,j,k) = phyto(n)%mu(i,j,k)
 
@@ -3928,10 +4256,22 @@ contains
     !
     do k = 1, nk  ; do j = jsc, jec ; do i = isc, iec   !{
 	   ! Diatoms are modeled as the fraction of the medium and large phytoplankton based on silica limitation
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%nlg_diatoms)) then
        cobalt%nlg_diatoms(i,j,k)=phyto(LARGE)%f_n(i,j,k)*phyto(LARGE)%silim(i,j,k)
+       endif  ! wjj: added (2026-10-20)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%nmd_diatoms)) then
        cobalt%nmd_diatoms(i,j,k)=phyto(MEDIUM)%f_n(i,j,k)*phyto(MEDIUM)%silim(i,j,k)
+       endif  ! wjj: added (2026-10-20)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%nlg_misc)) then
        cobalt%nlg_misc(i,j,k)=phyto(LARGE)%f_n(i,j,k) - phyto(LARGE)%f_n(i,j,k)*phyto(LARGE)%silim(i,j,k)
+       endif  ! wjj: added (2026-10-20)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%nmd_misc)) then
        cobalt%nmd_misc(i,j,k)=phyto(MEDIUM)%f_n(i,j,k) - phyto(MEDIUM)%f_n(i,j,k)*phyto(MEDIUM)%silim(i,j,k)
+       endif  ! wjj: added (2026-10-20)
 
 	   ! silim present in here twice first to find the fraction of nitrogen uptake attributed to diatoms,
 	   ! and then to scale the Si:N ratio of that uptake
@@ -4394,7 +4734,10 @@ contains
        do m = 1,NUM_ZOO !{
           bact(1)%jzloss_n(i,j,k) = bact(1)%jzloss_n(i,j,k) + ingest_matrix(m,5)
        enddo !} m
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(bact(1)%jzloss_p)) then
        bact(1)%jzloss_p(i,j,k) = bact(1)%jzloss_n(i,j,k)*prey_p2n_vec(5)
+       endif  ! wjj: added (2026-10-20)
        !
        ! losses of zooplankton to zooplankton
        ! Note: n = loop through zooplankton as prey; m = loop through zooplankton as predators
@@ -4404,7 +4747,10 @@ contains
           do m = 1,NUM_ZOO !{
              zoo(n)%jzloss_n(i,j,k) = zoo(n)%jzloss_n(i,j,k) + ingest_matrix(m,NUM_PHYTO+1+n)
           enddo !} m
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(zoo(1)%jzloss_p)) then
           zoo(n)%jzloss_p(i,j,k) = zoo(n)%jzloss_n(i,j,k)*prey_p2n_vec(NUM_PHYTO+1+n)
+          endif  ! wjj: added (2026-10-20)
        enddo !} n
 
        !
@@ -4449,7 +4795,10 @@ contains
 
        do n = 1,NUM_ZOO !{
          zoo(n)%jhploss_n(i,j,k) = hp_ingest_vec(NUM_PHYTO+1+n)
+         ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+         if (allocated(zoo(1)%jhploss_p)) then
          zoo(n)%jhploss_p(i,j,k) = zoo(n)%jhploss_n(i,j,k)*prey_p2n_vec(NUM_PHYTO+1+n)
+         endif  ! wjj: added (2026-10-20)
        enddo !} n
 
     enddo; enddo; enddo  !} i,j,k
@@ -4822,7 +5171,10 @@ contains
     !
     ! Calculate the aragonite and calcite saturation states
     do k = 1, nk ; do j = jsc, jec ; do i = isc, iec   !{
+      ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+      if (allocated(cobalt%co3_sol_arag)) then
       cobalt%co3_sol_arag(i,j,k) = cobalt%f_co3_ion(i,j,k) / max(cobalt%omega_arag(i,j,k),epsln)
+      endif  ! wjj: added (2026-10-20)
       cobalt%co3_sol_calc(i,j,k) = cobalt%f_co3_ion(i,j,k) / max(cobalt%omega_calc(i,j,k),epsln)
     enddo; enddo ; enddo !} i,j,k
 
@@ -5748,7 +6100,10 @@ contains
                              phyto(LARGE)%juptake_no3(i,j,k) - phyto(MEDIUM)%juptake_no3(i,j,k) - &
                              phyto(SMALL)%juptake_no3(i,j,k) - &
                              cobalt%jno3denit_wc(i,j,k) - cobalt%juptake_no3amx(i,j,k)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jno3h)) then
        cobalt%jno3h(i,j,k) = cobalt%jno3(i,j,k) * dzt(i,j,k)
+       endif  ! wjj: added (2026-10-20)
        cobalt%p_no3(i,j,k,tau) = cobalt%p_no3(i,j,k,tau) + &
                (cobalt%jno3(i,j,k)+cobalt%jno3_iceberg(i,j,k))*dt*grid_tmask(i,j,k)
     enddo; enddo ; enddo  !} i,j,k
@@ -5763,7 +6118,10 @@ contains
                             phyto(LARGE)%juptake_nh4(i,j,k) - phyto(MEDIUM)%juptake_nh4(i,j,k) - &
                             phyto(SMALL)%juptake_nh4(i,j,k) - &
                             cobalt%juptake_nh4nitrif(i,j,k) - cobalt%juptake_nh4amx(i,j,k)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jnh4h)) then
        cobalt%jnh4h(i,j,k) = cobalt%jnh4(i,j,k) * dzt(i,j,k)
+       endif  ! wjj: added (2026-10-20)
        cobalt%p_nh4(i,j,k,tau) = cobalt%p_nh4(i,j,k,tau) + cobalt%jnh4(i,j,k) * dt * grid_tmask(i,j,k)
        !
        ! PO4
@@ -5771,7 +6129,10 @@ contains
        cobalt%jpo4(i,j,k) = cobalt%jprod_po4(i,j,k) - phyto(DIAZO)%juptake_po4(i,j,k) - &
                             phyto(LARGE)%juptake_po4(i,j,k) - phyto(MEDIUM)%juptake_po4(i,j,k) - &
                             phyto(SMALL)%juptake_po4(i,j,k)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jpo4h)) then
        cobalt%jpo4h(i,j,k) = cobalt%jpo4(i,j,k) * dzt(i,j,k)
+       endif  ! wjj: added (2026-10-20)
        cobalt%p_po4(i,j,k,tau) = cobalt%p_po4(i,j,k,tau) + &
               (cobalt%jpo4(i,j,k)+cobalt%jpo4_iceberg(i,j,k)) * dt * grid_tmask(i,j,k)
        !
@@ -5779,7 +6140,10 @@ contains
        !
        cobalt%jsio4(i,j,k) = cobalt%jprod_sio4(i,j,k) - phyto(LARGE)%juptake_sio4(i,j,k) - &
                              phyto(MEDIUM)%juptake_sio4(i,j,k)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jsio4h)) then
        cobalt%jsio4h(i,j,k) = cobalt%jsio4(i,j,k) * dzt(i,j,k)
+       endif  ! wjj: added (2026-10-20)
        cobalt%p_sio4(i,j,k,tau) = cobalt%p_sio4(i,j,k,tau) + cobalt%jsio4(i,j,k) * dt * grid_tmask(i,j,k)
     enddo; enddo ; enddo  !} i,j,k
 
@@ -5824,7 +6188,10 @@ contains
        cobalt%jndet(i,j,k) = cobalt%jprod_ndet(i,j,k) - cobalt%jremin_ndet(i,j,k) - &
                              cobalt%det_jzloss_n(i,j,k) - cobalt%det_jhploss_n(i,j,k)
        cobalt%jndet_fast(i,j,k) = cobalt%jprod_ndet_fast(i,j,k) - cobalt%jremin_ndet_fast(i,j,k)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jndeth)) then
        cobalt%jndeth(i,j,k) = cobalt%jndet(i,j,k) * dzt(i,j,k)
+       endif  ! wjj: added (2026-10-20)
        cobalt%p_ndet(i,j,k,tau) = cobalt%p_ndet(i,j,k,tau) + cobalt%jndet(i,j,k)*dt*grid_tmask(i,j,k)
        cobalt%p_ndet_fast(i,j,k,tau) = cobalt%p_ndet_fast(i,j,k,tau) + cobalt%jndet_fast(i,j,k)*dt*grid_tmask(i,j,k)
        !
@@ -5912,7 +6279,10 @@ contains
             phyto(MEDIUM)%juptake_nh4(i,j,k) + phyto(SMALL)%juptake_nh4(i,j,k)) + &
             cobalt%o2_2_nfix*phyto(DIAZO)%juptake_n2(i,j,k)) * grid_tmask(i,j,k)
        cobalt%jo2(i,j,k) = cobalt%jo2(i,j,k) - cobalt%jo2resp_wc(i,j,k)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jo2h)) then
        cobalt%jo2h(i,j,k) = cobalt%jo2(i,j,k) * dzt(i,j,k)
+       endif  ! wjj: added (2026-10-20)
        cobalt%p_o2(i,j,k,tau) = cobalt%p_o2(i,j,k,tau) + cobalt%jo2(i,j,k) * dt * grid_tmask(i,j,k)
     enddo; enddo ; enddo  !} i,j,k
     !
@@ -5939,7 +6309,10 @@ contains
           phyto(MEDIUM)%juptake_nh4(i,j,k) - &
           phyto(SMALL)%juptake_nh4(i,j,k) - 2.0 * cobalt%juptake_nh4nitrif(i,j,k)
 
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jalkh)) then
        cobalt%jalkh(i,j,k) = cobalt%jalk(i,j,k) * dzt(i,j,k)
+       endif  ! wjj: added (2026-10-20)
        cobalt%p_alk(i,j,k,tau) = cobalt%p_alk(i,j,k,tau) + cobalt%jalk(i,j,k) * dt * grid_tmask(i,j,k)
        !
        ! Dissolved Inorganic Carbon
@@ -5954,7 +6327,10 @@ contains
           cobalt%jdiss_cadet_arag(i,j,k) + cobalt%jdiss_cadet_calc(i,j,k) - &
           cobalt%jprod_cadet_arag(i,j,k) - cobalt%jprod_cadet_calc(i,j,k) - &
           cobalt%jdic_caco3_nerbur(i,j,k))
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jdich)) then
        cobalt%jdich(i,j,k) = cobalt%jdic(i,j,k) * dzt(i,j,k)
+       endif  ! wjj: added (2026-10-20)
        cobalt%p_dic(i,j,k,tau) = cobalt%p_dic(i,j,k,tau) + cobalt%jdic(i,j,k) * dt * grid_tmask(i,j,k)
     enddo; enddo ; enddo !} i,j,k
 !
@@ -6280,9 +6656,12 @@ contains
        ts5 = ts4 * ts
 
        !The atmospheric code needs solubilities in units of mol/m3/atm
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%o2sat)) then
        cobalt%o2sat(i,j,k) = (1000.0/22391.6) * grid_tmask(i,j,1) *  & !convert from ml/l to mol m-3
             exp( cobalt%a_0 + cobalt%a_1*ts + cobalt%a_2*ts2 + cobalt%a_3*ts3 + cobalt%a_4*ts4 + cobalt%a_5*ts5 + &
             (cobalt%b_0 + cobalt%b_1*ts + cobalt%b_2*ts2 + cobalt%b_3*ts3 + cobalt%c_0*sal)*sal)
+            endif  ! wjj: added (2026-10-20)
 
     enddo; enddo ; enddo  !} i,j,k
 
@@ -6299,44 +6678,74 @@ contains
     ! The carbon layer integral (organic + inorganic).  Note that this can be calculated with or without a constant
     ! background level of recalcitrant dissolved organic carbon by setting cobalt%doc_background.  This is included
     ! at a level of 40 micromoles kg-1 by default.
+    ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+    if (allocated(cobalt%tot_layer_int_c)) then
     cobalt%tot_layer_int_c(:,:,:) = (cobalt%p_dic(:,:,:,tau) + cobalt%doc_background + cobalt%p_cadet_arag(:,:,:,tau) +&
          cobalt%p_cadet_calc(:,:,:,tau) + cobalt%c_2_n * (cobalt%p_ndi(:,:,:,tau) + cobalt%p_nlg(:,:,:,tau) + &
          cobalt%p_nmd(:,:,:,tau) + cobalt%p_nsm(:,:,:,tau) + cobalt%p_nbact(:,:,:,tau) + cobalt%p_ldon(:,:,:,tau) + &
          cobalt%p_sldon(:,:,:,tau) + cobalt%p_srdon(:,:,:,tau) + cobalt%p_ndet(:,:,:,tau) +  cobalt%p_ndet_fast(:,:,:,tau) + &
          cobalt%p_nsmz(:,:,:,tau) + cobalt%p_nmdz(:,:,:,tau) + cobalt%p_nlgz(:,:,:,tau))) * rho_dzt(:,:,:)
+         endif  ! wjj: added (2026-10-20)
 
     ! dissolved organic component also includes an optional background doc
+    ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+    if (allocated(cobalt%tot_layer_int_doc)) then
     cobalt%tot_layer_int_doc(:,:,:) = (cobalt%c_2_n * (cobalt%p_ldon(:,:,:,tau) + cobalt%p_sldon(:,:,:,tau) + &
          cobalt%p_srdon(:,:,:,tau)) + cobalt%doc_background) * rho_dzt(:,:,:)
+         endif  ! wjj: added (2026-10-20)
 
+    ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+    if (allocated(cobalt%tot_layer_int_poc)) then
     cobalt%tot_layer_int_poc(:,:,:) = (cobalt%p_ndi(:,:,:,tau) + cobalt%p_nlg(:,:,:,tau) + cobalt%p_nmd(:,:,:,tau) + &
          cobalt%p_nsm(:,:,:,tau) + cobalt%p_nbact(:,:,:,tau) + cobalt%p_ndet(:,:,:,tau) + cobalt%p_ndet_fast(:,:,:,tau) + &
          cobalt%p_nsmz(:,:,:,tau) + cobalt%p_nmdz(:,:,:,tau) + cobalt%p_nlgz(:,:,:,tau))*cobalt%c_2_n*rho_dzt(:,:,:)
+         endif  ! wjj: added (2026-10-20)
 
+    ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+    if (allocated(cobalt%tot_layer_int_dic)) then
     cobalt%tot_layer_int_dic(:,:,:) = cobalt%p_dic(:,:,:,tau)*rho_dzt(:,:,:)
+    endif  ! wjj: added (2026-10-20)
 
+    ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+    if (allocated(cobalt%tot_layer_int_fe)) then
     cobalt%tot_layer_int_fe(:,:,:) = (cobalt%p_fed(:,:,:,tau) + cobalt%p_fedi(:,:,:,tau) + cobalt%p_felg(:,:,:,tau) + &
          cobalt%p_femd(:,:,:,tau) + cobalt%p_fesm(:,:,:,tau) + cobalt%p_fedet(:,:,:,tau)) * rho_dzt(:,:,:)
+         endif  ! wjj: added (2026-10-20)
 
+    ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+    if (allocated(cobalt%tot_layer_int_n)) then
     cobalt%tot_layer_int_n(:,:,:) = (cobalt%p_no3(:,:,:,tau) + cobalt%p_nh4(:,:,:,tau) + cobalt%p_ndi(:,:,:,tau) + &
          cobalt%p_nlg(:,:,:,tau) + cobalt%p_nmd(:,:,:,tau) + cobalt%p_nsm(:,:,:,tau) + cobalt%p_nbact(:,:,:,tau) + &
          cobalt%p_ldon(:,:,:,tau) + cobalt%p_sldon(:,:,:,tau) + cobalt%p_srdon(:,:,:,tau) +  cobalt%p_ndet(:,:,:,tau) + &
          cobalt%p_ndet_fast(:,:,:,tau) + cobalt%p_nsmz(:,:,:,tau) + cobalt%p_nmdz(:,:,:,tau) + cobalt%p_nlgz(:,:,:,tau)) * &
 		 rho_dzt(:,:,:)
+		 endif  ! wjj: added (2026-10-20)
 
+    ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+    if (allocated(cobalt%tot_layer_int_p)) then
     cobalt%tot_layer_int_p(:,:,:) = (cobalt%p_po4(:,:,:,tau) + cobalt%p_pdi(:,:,:,tau) + cobalt%p_plg(:,:,:,tau) + &
          cobalt%p_pmd(:,:,:,tau) + cobalt%p_psm(:,:,:,tau) + cobalt%p_ldop(:,:,:,tau) + cobalt%p_sldop(:,:,:,tau) + &
          cobalt%p_srdop(:,:,:,tau) + cobalt%p_pdet(:,:,:,tau) + cobalt%p_pdet_fast(:,:,:,tau) + &
 		 bact(1)%q_p_2_n*cobalt%p_nbact(:,:,:,tau) + &
          zoo(1)%q_p_2_n*cobalt%p_nsmz(:,:,:,tau) + zoo(2)%q_p_2_n*cobalt%p_nmdz(:,:,:,tau) + &
          zoo(3)%q_p_2_n*cobalt%p_nlgz(:,:,:,tau))*rho_dzt(:,:,:)
+         endif  ! wjj: added (2026-10-20)
 
+    ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+    if (allocated(cobalt%tot_layer_int_si)) then
     cobalt%tot_layer_int_si(:,:,:) = (cobalt%p_sio4(:,:,:,tau) + cobalt%p_silg(:,:,:,tau) + &
          cobalt%p_simd(:,:,:,tau) + cobalt%p_sidet(:,:,:,tau)) * rho_dzt(:,:,:)
+         endif  ! wjj: added (2026-10-20)
 
+    ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+    if (allocated(cobalt%tot_layer_int_o2)) then
     cobalt%tot_layer_int_o2(:,:,:) = cobalt%p_o2(:,:,:,tau)*rho_dzt(:,:,:)
+    endif  ! wjj: added (2026-10-20)
 
+    ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+    if (allocated(cobalt%tot_layer_int_alk)) then
     cobalt%tot_layer_int_alk(:,:,:) = cobalt%p_alk(:,:,:,tau)*rho_dzt(:,:,:)
+    endif  ! wjj: added (2026-10-20)
 
     !
     ! calculate water column vertical integrals for tracers and fluxes (per unit area)
@@ -6385,35 +6794,86 @@ contains
     enddo; enddo !} i,j
     do j = jsc, jec ; do i = isc, iec ; do k = 1, nk  !{
           ! Tracers ("tot_layer_int" variables already multiplied by "rho_dzt", so just sum over k to get moles m-2)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_c)) then
           cobalt%wc_vert_int_c(i,j) = cobalt%wc_vert_int_c(i,j) + cobalt%tot_layer_int_c(i,j,k)*grid_tmask(i,j,k)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_dic)) then
           cobalt%wc_vert_int_dic(i,j) = cobalt%wc_vert_int_dic(i,j) + cobalt%tot_layer_int_dic(i,j,k)*grid_tmask(i,j,k)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_doc)) then
           cobalt%wc_vert_int_doc(i,j) = cobalt%wc_vert_int_doc(i,j) + cobalt%tot_layer_int_doc(i,j,k)*grid_tmask(i,j,k)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_poc)) then
           cobalt%wc_vert_int_poc(i,j) = cobalt%wc_vert_int_poc(i,j) + cobalt%tot_layer_int_poc(i,j,k)*grid_tmask(i,j,k)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_n)) then
           cobalt%wc_vert_int_n(i,j) = cobalt%wc_vert_int_n(i,j) + cobalt%tot_layer_int_n(i,j,k)*grid_tmask(i,j,k)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_p)) then
           cobalt%wc_vert_int_p(i,j) = cobalt%wc_vert_int_p(i,j) + cobalt%tot_layer_int_p(i,j,k)*grid_tmask(i,j,k)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_fe)) then
           cobalt%wc_vert_int_fe(i,j) = cobalt%wc_vert_int_fe(i,j) + cobalt%tot_layer_int_fe(i,j,k)*grid_tmask(i,j,k)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_si)) then
           cobalt%wc_vert_int_si(i,j) = cobalt%wc_vert_int_si(i,j) + cobalt%tot_layer_int_si(i,j,k)*grid_tmask(i,j,k)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_o2)) then
           cobalt%wc_vert_int_o2(i,j) = cobalt%wc_vert_int_o2(i,j) + cobalt%tot_layer_int_o2(i,j,k)*grid_tmask(i,j,k)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_alk)) then
           cobalt%wc_vert_int_alk(i,j) = cobalt%wc_vert_int_alk(i,j) + cobalt%tot_layer_int_alk(i,j,k)*grid_tmask(i,j,k)
+          endif  ! wjj: added (2026-10-20)
 
           ! Fluxes, multiply by rho_dzt and sum over k to get from moles kg-1 sec-1 to moles m-2 sec-1
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           cobalt%wc_vert_int_npp(i,j) = cobalt%wc_vert_int_npp(i,j) + (phyto(SMALL)%jprod_n(i,j,k) + &
               phyto(MEDIUM)%jprod_n(i,j,k) + phyto(LARGE)%jprod_n(i,j,k) + phyto(DIAZO)%jprod_n(i,j,k))* &
               rho_dzt(i,j,k)*grid_tmask(i,j,k)
+              endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           cobalt%wc_vert_int_npp_diat(i,j) = cobalt%wc_vert_int_npp_diat(i,j) + &
               (phyto(MEDIUM)%jprod_n(i,j,k)*phyto(MEDIUM)%silim(i,j,k) + &
                phyto(LARGE)%jprod_n(i,j,k)*phyto(LARGE)%silim(i,j,k))*rho_dzt(i,j,k)*grid_tmask(i,j,k)
+               endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           cobalt%wc_vert_int_npp_diaz(i,j) = cobalt%wc_vert_int_npp_diaz(i,j) +  phyto(DIAZO)%jprod_n(i,j,k) * &
                rho_dzt(i,j,k)*grid_tmask(i,j,k)
+               endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           cobalt%wc_vert_int_npp_misc(i,j) = cobalt%wc_vert_int_npp_misc(i,j) + &
               (phyto(MEDIUM)%jprod_n(i,j,k)*(1.0 - phyto(MEDIUM)%silim(i,j,k)) + &
                phyto(LARGE)%jprod_n(i,j,k)*(1.0 - phyto(LARGE)%silim(i,j,k)))*rho_dzt(i,j,k)*grid_tmask(i,j,k)
+               endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           cobalt%wc_vert_int_npp_pico(i,j) = cobalt%wc_vert_int_npp_pico(i,j) +  phyto(SMALL)%jprod_n(i,j,k) * &
                rho_dzt(i,j,k)*grid_tmask(i,j,k)
+               endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           cobalt%wc_vert_int_npp_nano(i,j) = cobalt%wc_vert_int_npp_nano(i,j) +  phyto(MEDIUM)%jprod_n(i,j,k) * &
                rho_dzt(i,j,k)*grid_tmask(i,j,k)
+               endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           cobalt%wc_vert_int_npp_micro(i,j) = cobalt%wc_vert_int_npp_micro(i,j) +  (phyto(LARGE)%jprod_n(i,j,k) + &
                phyto(DIAZO)%jprod_n(i,j,k))*rho_dzt(i,j,k)*grid_tmask(i,j,k)
+               endif  ! wjj: added (2026-10-20)
           cobalt%wc_vert_int_jdiss_sidet(i,j) = cobalt%wc_vert_int_jdiss_sidet(i,j) + &
              cobalt%jdiss_sidet(i,j,k) * rho_dzt(i,j,k) * grid_tmask(i,j,k)
           cobalt%wc_vert_int_jdiss_cadet(i,j) = cobalt%wc_vert_int_jdiss_cadet(i,j) + &
@@ -6467,18 +6927,54 @@ contains
     !
     ! First populate the entire array with the water column changes
     do j = jsc, jec ; do i = isc, iec ; do k = 1, nk  !{
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jdiss_cadet_calc_plus_btm)) then
        cobalt%jdiss_cadet_calc_plus_btm(i,j,k)  = cobalt%jdiss_cadet_calc(i,j,k)
+       endif  ! wjj: added (2026-10-20)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jdiss_cadet_arag_plus_btm)) then
        cobalt%jdiss_cadet_arag_plus_btm(i,j,k)  = cobalt%jdiss_cadet_arag(i,j,k)
+       endif  ! wjj: added (2026-10-20)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jprod_nh4_plus_btm)) then
        cobalt%jprod_nh4_plus_btm(i,j,k) = cobalt%jprod_nh4(i,j,k)
+       endif  ! wjj: added (2026-10-20)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jalk_plus_btm)) then
        cobalt%jalk_plus_btm(i,j,k)  = cobalt%jalk(i,j,k)
+       endif  ! wjj: added (2026-10-20)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jdic_plus_btm)) then
        cobalt%jdic_plus_btm(i,j,k)  = cobalt%jdic(i,j,k)
+       endif  ! wjj: added (2026-10-20)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jfed_plus_btm)) then
        cobalt%jfed_plus_btm(i,j,k)  = cobalt%jfed(i,j,k)
+       endif  ! wjj: added (2026-10-20)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jnh4_plus_btm)) then
        cobalt%jnh4_plus_btm(i,j,k)  = cobalt%jnh4(i,j,k)
+       endif  ! wjj: added (2026-10-20)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jno3_plus_btm)) then
        cobalt%jno3_plus_btm(i,j,k)  = cobalt%jno3(i,j,k)
+       endif  ! wjj: added (2026-10-20)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jo2_plus_btm)) then
        cobalt%jo2_plus_btm(i,j,k)   = cobalt%jo2(i,j,k)
+       endif  ! wjj: added (2026-10-20)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jpo4_plus_btm)) then
        cobalt%jpo4_plus_btm(i,j,k)  = cobalt%jpo4(i,j,k)
+       endif  ! wjj: added (2026-10-20)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jsio4_plus_btm)) then
        cobalt%jsio4_plus_btm(i,j,k) = cobalt%jsio4(i,j,k)
+       endif  ! wjj: added (2026-10-20)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(cobalt%jdin_plus_btm)) then
        cobalt%jdin_plus_btm(i,j,k)  = cobalt%jno3(i,j,k) + cobalt%jnh4(i,j,k)
+       endif  ! wjj: added (2026-10-20)
     enddo; enddo; enddo  !} i,j,k
 
     ! Then find all the layers within the specified bottom boundary layer thickness.  The first layer is always included.
@@ -6508,20 +7004,58 @@ contains
       k = grid_kmt(i,j)
       if (k .gt. 0) then !{
         do k = grid_kmt(i,j),k_bot(i,j),-1   !{
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jdiss_cadet_calc_plus_btm)) then
           cobalt%jdiss_cadet_calc_plus_btm(i,j,k) = cobalt%jdiss_cadet_calc(i,j,k) +  &
             cobalt%fcased_redis(i,j) / rho_dzt_bot(i,j)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jdiss_cadet_arag_plus_btm)) then
           cobalt%jdiss_cadet_arag_plus_btm(i,j,k)  = cobalt%jdiss_cadet_arag(i,j,k) +  &
             cobalt%f_cadet_arag_btf(i,j,1) / rho_dzt_bot(i,j)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jprod_nh4_plus_btm)) then
           cobalt%jprod_nh4_plus_btm(i,j,k) = cobalt%jprod_nh4(i,j,k) - cobalt%b_nh4(i,j)/rho_dzt_bot(i,j)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jalk_plus_btm)) then
           cobalt%jalk_plus_btm(i,j,k) = cobalt%jalk(i,j,k) - cobalt%b_alk(i,j)/rho_dzt_bot(i,j)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jo2_plus_btm)) then
           cobalt%jo2_plus_btm(i,j,k) = cobalt%jo2(i,j,k) - cobalt%b_o2(i,j)/rho_dzt_bot(i,j)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jdic_plus_btm)) then
           cobalt%jdic_plus_btm(i,j,k) = cobalt%jdic(i,j,k) - cobalt%b_dic(i,j)/rho_dzt_bot(i,j)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jfed_plus_btm)) then
           cobalt%jfed_plus_btm(i,j,k) = cobalt%jfed(i,j,k) - cobalt%b_fed(i,j)/rho_dzt_bot(i,j)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jnh4_plus_btm)) then
           cobalt%jnh4_plus_btm(i,j,k) = cobalt%jnh4(i,j,k) - cobalt%b_nh4(i,j)/rho_dzt_bot(i,j)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jno3_plus_btm)) then
           cobalt%jno3_plus_btm(i,j,k) = cobalt%jno3(i,j,k) - cobalt%fno3denit_sed(i,j)/rho_dzt_bot(i,j)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jpo4_plus_btm)) then
           cobalt%jpo4_plus_btm(i,j,k) = cobalt%jpo4(i,j,k) - cobalt%b_po4(i,j)/rho_dzt_bot(i,j)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jsio4_plus_btm)) then
           cobalt%jsio4_plus_btm(i,j,k) = cobalt%jsio4(i,j,k) - cobalt%b_sio4(i,j)/rho_dzt_bot(i,j)
+          endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jdin_plus_btm) .and. &
+              allocated(cobalt%jnh4_plus_btm) .and. &
+              allocated(cobalt%jno3_plus_btm)) then
           cobalt%jdin_plus_btm(i,j,k)  = cobalt%jno3_plus_btm(i,j,k) + cobalt%jnh4_plus_btm(i,j,k)
+          endif  ! wjj: added (2026-10-20)
         enddo
       endif
     enddo; enddo
@@ -6546,7 +7080,10 @@ contains
        cobalt%jsio4_100(i,j) = cobalt%jsio4(i,j,1) * rho_dzt(i,j,1)
        cobalt%jprod_ptot_100(i,j) = cobalt%jprod_po4(i,j,1) * rho_dzt(i,j,1)
        do n = 1, NUM_PHYTO  !{
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           phyto(n)%jprod_n_100(i,j) = phyto(n)%jprod_n(i,j,1) * rho_dzt(i,j,1)
+          endif  ! wjj: added (2026-10-20)
           phyto(n)%jprod_n_new_100(i,j) = phyto(n)%juptake_no3(i,j,1) * rho_dzt(i,j,1)
           phyto(n)%jzloss_n_100(i,j) = phyto(n)%jzloss_n(i,j,1) * rho_dzt(i,j,1)
           phyto(n)%jexuloss_n_100(i,j) = phyto(n)%jexuloss_n(i,j,1) * rho_dzt(i,j,1)
@@ -6557,8 +7094,11 @@ contains
           phyto(n)%jaggloss_n_100(i,j) = phyto(n)%jaggloss_n(i,j,1) * rho_dzt(i,j,1)
        enddo   !} n
        phyto(DIAZO)%jprod_n_n2_100(i,j) = phyto(DIAZO)%juptake_n2(i,j,1) * rho_dzt(i,j,1)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(phyto(1)%jprod_n)) then
        cobalt%jprod_diat_100(i,j) = (phyto(LARGE)%jprod_n(i,j,1)*phyto(LARGE)%silim(i,j,1) + &
                              phyto(MEDIUM)%jprod_n(i,j,1)*phyto(MEDIUM)%silim(i,j,1)) *rho_dzt(i,j,1)
+                             endif  ! wjj: added (2026-10-20)
        phyto(LARGE)%juptake_sio4_100(i,j) = phyto(LARGE)%juptake_sio4(i,j,1) * rho_dzt(i,j,1)
        phyto(MEDIUM)%juptake_sio4_100(i,j) = phyto(MEDIUM)%juptake_sio4(i,j,1) * rho_dzt(i,j,1)
 
@@ -6619,8 +7159,11 @@ contains
              cobalt%jprod_ptot_100(i,j) = cobalt%jprod_ptot_100(i,j) + cobalt%jprod_po4(i,j,k) * rho_dzt(i,j,k)
 
              do n = 1, NUM_PHYTO !{
+                ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+                if (allocated(phyto(1)%jprod_n)) then
                 phyto(n)%jprod_n_100(i,j) = phyto(n)%jprod_n_100(i,j) + phyto(n)%jprod_n(i,j,k)* &
                    rho_dzt(i,j,k)
+                   endif  ! wjj: added (2026-10-20)
                 phyto(n)%jprod_n_new_100(i,j) = phyto(n)%jprod_n_new_100(i,j) + phyto(n)%juptake_no3(i,j,k)* &
                    rho_dzt(i,j,k)
                 phyto(n)%jzloss_n_100(i,j) = phyto(n)%jzloss_n_100(i,j) + phyto(n)%jzloss_n(i,j,k)* &
@@ -6638,9 +7181,12 @@ contains
              enddo !} n
              phyto(DIAZO)%jprod_n_n2_100(i,j) = phyto(DIAZO)%jprod_n_n2_100(i,j) + &
                  phyto(DIAZO)%juptake_n2(i,j,k)*rho_dzt(i,j,k)
+             ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+             if (allocated(phyto(1)%jprod_n)) then
              cobalt%jprod_diat_100(i,j) = cobalt%jprod_diat_100(i,j) + &
                (phyto(LARGE)%jprod_n(i,j,k)*phyto(LARGE)%silim(i,j,k) + &
                 phyto(MEDIUM)%jprod_n(i,j,k)*phyto(MEDIUM)%silim(i,j,k))*rho_dzt(i,j,k)
+                endif  ! wjj: added (2026-10-20)
              phyto(LARGE)%juptake_sio4_100(i,j) = phyto(LARGE)%juptake_sio4_100(i,j) + &
                  phyto(LARGE)%juptake_sio4(i,j,k)*rho_dzt(i,j,k)
              phyto(MEDIUM)%juptake_sio4_100(i,j) = phyto(MEDIUM)%juptake_sio4_100(i,j) + &
@@ -6708,8 +7254,11 @@ contains
           cobalt%jsio4_100(i,j) = cobalt%jsio4_100(i,j) + cobalt%jsio4(i,j,k_100) * drho_dzt
 
           do n = 1, NUM_PHYTO !{
+              ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+              if (allocated(phyto(1)%jprod_n)) then
               phyto(n)%jprod_n_100(i,j) = phyto(n)%jprod_n_100(i,j) + phyto(n)%jprod_n(i,j,k_100)* &
                  drho_dzt
+                 endif  ! wjj: added (2026-10-20)
               phyto(n)%jprod_n_new_100(i,j) = phyto(n)%jprod_n_new_100(i,j) + phyto(n)%juptake_no3(i,j,k_100)* &
                  drho_dzt
               phyto(n)%jzloss_n_100(i,j) = phyto(n)%jzloss_n_100(i,j) + phyto(n)%jzloss_n(i,j,k_100)* &
@@ -6727,9 +7276,12 @@ contains
            enddo !} n
            phyto(DIAZO)%jprod_n_n2_100(i,j) = phyto(DIAZO)%jprod_n_n2_100(i,j) + &
                phyto(DIAZO)%juptake_n2(i,j,k_100)*drho_dzt
+           ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+           if (allocated(phyto(1)%jprod_n)) then
            cobalt%jprod_diat_100(i,j) = cobalt%jprod_diat_100(i,j) + &
                 (phyto(LARGE)%jprod_n(i,j,k_100)*phyto(LARGE)%silim(i,j,k_100) + &
                  phyto(MEDIUM)%jprod_n(i,j,k_100)*phyto(MEDIUM)%silim(i,j,k_100))*drho_dzt
+                 endif  ! wjj: added (2026-10-20)
            phyto(LARGE)%juptake_sio4_100(i,j) = phyto(LARGE)%juptake_sio4_100(i,j) + &
                phyto(LARGE)%juptake_sio4(i,j,k_100)*drho_dzt
            phyto(MEDIUM)%juptake_sio4_100(i,j) = phyto(MEDIUM)%juptake_sio4_100(i,j) + &
@@ -6888,8 +7440,11 @@ contains
     do j = jsc, jec ; do i = isc, iec !{
        rho_dzt_200(i,j) = rho_dzt(i,j,1)
        cobalt%jprod_mesozoo_200(i,j) = (zoo(2)%jprod_n(i,j,1) + zoo(3)%jprod_n(i,j,1))*rho_dzt(i,j,1)
+       ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+       if (allocated(phyto(1)%jprod_n)) then
        cobalt%jprod_allphytos_200(i,j) = (phyto(1)%jprod_n(i,j,1) + phyto(2)%jprod_n(i,j,1) + &
              phyto(3)%jprod_n(i,j,1) + phyto(4)%jprod_n(i,j,1))*rho_dzt(i,j,1);
+             endif  ! wjj: added (2026-10-20)
     enddo; enddo !} i,j
 
     do j = jsc, jec ; do i = isc, iec ; !{
@@ -6900,9 +7455,12 @@ contains
              rho_dzt_200(i,j) = rho_dzt_200(i,j) + rho_dzt(i,j,k)
              cobalt%jprod_mesozoo_200(i,j) = cobalt%jprod_mesozoo_200(i,j) + &
                 (zoo(2)%jprod_n(i,j,k) + zoo(3)%jprod_n(i,j,k))*rho_dzt(i,j,k)
+             ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+             if (allocated(phyto(1)%jprod_n)) then
              cobalt%jprod_allphytos_200(i,j) = cobalt%jprod_allphytos_200(i,j) + &
                  (phyto(1)%jprod_n(i,j,k) + phyto(2)%jprod_n(i,j,k) + &
                  phyto(3)%jprod_n(i,j,k) + phyto(4)%jprod_n(i,j,k))*rho_dzt(i,j,k);
+                 endif  ! wjj: added (2026-10-20)
           endif
        enddo  !} k
 
@@ -6910,9 +7468,12 @@ contains
           drho_dzt = cobalt%Rho_0 * 200.0 - rho_dzt_200(i,j)
           cobalt%jprod_mesozoo_200(i,j) = cobalt%jprod_mesozoo_200(i,j) + &
               (zoo(2)%jprod_n(i,j,k_200) + zoo(3)%jprod_n(i,j,k_200))*drho_dzt
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           cobalt%jprod_allphytos_200(i,j) = cobalt%jprod_allphytos_200(i,j) + &
                (phyto(1)%jprod_n(i,j,k_200) + phyto(2)%jprod_n(i,j,k_200) + &
                phyto(3)%jprod_n(i,j,k_200) + phyto(4)%jprod_n(i,j,k_200))*drho_dzt
+               endif  ! wjj: added (2026-10-20)
        endif
     enddo ; enddo  !} i,j
     deallocate(rho_dzt_200)
@@ -7444,7 +8005,7 @@ contains
        allocate(phyto(n)%juptake_no3(isd:ied,jsd:jed,nk))  ; phyto(n)%juptake_no3    = 0.0
        allocate(phyto(n)%juptake_po4(isd:ied,jsd:jed,nk))  ; phyto(n)%juptake_po4    = 0.0
        allocate(phyto(n)%uptake_p_2_n(isd:ied,jsd:jed,nk)) ; phyto(n)%uptake_p_2_n   = 0.0
-       allocate(phyto(n)%jprod_n(isd:ied,jsd:jed,nk))      ; phyto(n)%jprod_n        = 0.0
+       ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(phyto(n)%jprod_n(isd:ied,jsd:jed,nk))      ; phyto(n)%jprod_n        = 0.0
        allocate(phyto(n)%liebig_lim(isd:ied,jsd:jed,nk))   ; phyto(n)%liebig_lim     = 0.0
        allocate(phyto(n)%mu(isd:ied,jsd:jed,nk))           ; phyto(n)%mu             = 0.0
        allocate(phyto(n)%po4lim(isd:ied,jsd:jed,nk))       ; phyto(n)%po4lim         = 0.0
@@ -7476,7 +8037,7 @@ contains
     !
     allocate(bact(1)%f_n(isd:ied,jsd:jed,nk))              ; bact(1)%f_n             = 0.0
     allocate(bact(1)%jzloss_n(isd:ied,jsd:jed,nk))         ; bact(1)%jzloss_n        = 0.0
-    allocate(bact(1)%jzloss_p(isd:ied,jsd:jed,nk))         ; bact(1)%jzloss_p        = 0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(bact(1)%jzloss_p(isd:ied,jsd:jed,nk))         ; bact(1)%jzloss_p        = 0.0
     allocate(bact(1)%jvirloss_n(isd:ied,jsd:jed,nk))       ; bact(1)%jvirloss_n      = 0.0
     allocate(bact(1)%jvirloss_p(isd:ied,jsd:jed,nk))       ; bact(1)%jvirloss_p      = 0.0
     allocate(bact(1)%jhploss_n(isd:ied,jsd:jed,nk))        ; bact(1)%jhploss_n       = 0.0
@@ -7496,9 +8057,9 @@ contains
     do n = 1, NUM_ZOO
        allocate(zoo(n)%f_n(isd:ied,jsd:jed,nk))           ; zoo(n)%f_n            = 0.0
        allocate(zoo(n)%jzloss_n(isd:ied,jsd:jed,nk))      ; zoo(n)%jzloss_n       = 0.0
-       allocate(zoo(n)%jzloss_p(isd:ied,jsd:jed,nk))      ; zoo(n)%jzloss_p       = 0.0
+       ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(zoo(n)%jzloss_p(isd:ied,jsd:jed,nk))      ; zoo(n)%jzloss_p       = 0.0
        allocate(zoo(n)%jhploss_n(isd:ied,jsd:jed,nk))     ; zoo(n)%jhploss_n      = 0.0
-       allocate(zoo(n)%jhploss_p(isd:ied,jsd:jed,nk))     ; zoo(n)%jhploss_p      = 0.0
+       ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(zoo(n)%jhploss_p(isd:ied,jsd:jed,nk))     ; zoo(n)%jhploss_p      = 0.0
        allocate(zoo(n)%jingest_n(isd:ied,jsd:jed,nk))     ; zoo(n)%jingest_n      = 0.0
        allocate(zoo(n)%jingest_p(isd:ied,jsd:jed,nk))     ; zoo(n)%jingest_p      = 0.0
        allocate(zoo(n)%jingest_sio2(isd:ied,jsd:jed,nk))  ; zoo(n)%jingest_sio2   = 0.0
@@ -7554,7 +8115,7 @@ contains
     allocate(cobalt%f_silg(isd:ied, jsd:jed, 1:nk))       ; cobalt%f_silg=0.0
     allocate(cobalt%f_simd(isd:ied, jsd:jed, 1:nk))       ; cobalt%f_simd=0.0
     allocate(cobalt%f_sio4(isd:ied, jsd:jed, 1:nk))       ; cobalt%f_sio4=0.0
-    allocate(cobalt%co3_sol_arag(isd:ied, jsd:jed, 1:nk)) ; cobalt%co3_sol_arag=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%co3_sol_arag(isd:ied, jsd:jed, 1:nk)) ; cobalt%co3_sol_arag=0.0
     allocate(cobalt%co3_sol_calc(isd:ied, jsd:jed, 1:nk)) ; cobalt%co3_sol_calc=0.0
     allocate(cobalt%f_chl(isd:ied, jsd:jed, 1:nk))        ; cobalt%f_chl=0.0
     allocate(cobalt%f_nh3(isd:ied, jsd:jed, 1:nk))        ; cobalt%f_nh3=0.0
@@ -7601,16 +8162,16 @@ contains
     allocate(cobalt%jnmdz(isd:ied, jsd:jed, 1:nk))        ; cobalt%jnmdz=0.0
     allocate(cobalt%jnlgz(isd:ied, jsd:jed, 1:nk))        ; cobalt%jnlgz=0.0
     allocate(cobalt%jalk(isd:ied, jsd:jed, 1:nk))         ; cobalt%jalk=0.0
-    allocate(cobalt%jalkh(isd:ied, jsd:jed, 1:nk))        ; cobalt%jalkh=0.0
-    allocate(cobalt%jalk_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jalk_plus_btm=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jalkh(isd:ied, jsd:jed, 1:nk))        ; cobalt%jalkh=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jalk_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jalk_plus_btm=0.0
     allocate(cobalt%jcadet_arag(isd:ied, jsd:jed, 1:nk))  ; cobalt%jcadet_arag=0.0
     allocate(cobalt%jcadet_calc(isd:ied, jsd:jed, 1:nk))  ; cobalt%jcadet_calc=0.0
     allocate(cobalt%jdic(isd:ied, jsd:jed, 1:nk))         ; cobalt%jdic=0.0
-    allocate(cobalt%jdich(isd:ied, jsd:jed, 1:nk))        ; cobalt%jdich=0.0
-    allocate(cobalt%jdic_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jdic_plus_btm=0.0
-    allocate(cobalt%jdin_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jdin_plus_btm=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jdich(isd:ied, jsd:jed, 1:nk))        ; cobalt%jdich=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jdic_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jdic_plus_btm=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jdin_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jdin_plus_btm=0.0
     allocate(cobalt%jfed(isd:ied, jsd:jed, 1:nk))         ; cobalt%jfed=0.0
-    allocate(cobalt%jfed_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jfed_plus_btm=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jfed_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jfed_plus_btm=0.0
     allocate(cobalt%jfedi(isd:ied, jsd:jed, 1:nk))        ; cobalt%jfedi=0.0
     allocate(cobalt%jfelg(isd:ied, jsd:jed, 1:nk))        ; cobalt%jfelg=0.0
     allocate(cobalt%jfemd(isd:ied, jsd:jed, 1:nk))        ; cobalt%jfemd=0.0
@@ -7621,22 +8182,22 @@ contains
     allocate(cobalt%jlith(isd:ied, jsd:jed, 1:nk))        ; cobalt%jlith=0.0
     allocate(cobalt%jlithdet(isd:ied, jsd:jed, 1:nk))     ; cobalt%jlithdet=0.0
     allocate(cobalt%jndet(isd:ied, jsd:jed, 1:nk))        ; cobalt%jndet=0.0
-    allocate(cobalt%jndeth(isd:ied, jsd:jed, 1:nk))       ; cobalt%jndeth=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jndeth(isd:ied, jsd:jed, 1:nk))       ; cobalt%jndeth=0.0
     allocate(cobalt%jndet_fast(isd:ied, jsd:jed, 1:nk))   ; cobalt%jndet_fast=0.0
     allocate(cobalt%jnh4(isd:ied, jsd:jed, 1:nk))         ; cobalt%jnh4=0.0
-    allocate(cobalt%jnh4h(isd:ied, jsd:jed, 1:nk))        ; cobalt%jnh4h=0.0
-    allocate(cobalt%jnh4_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jnh4_plus_btm=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jnh4h(isd:ied, jsd:jed, 1:nk))        ; cobalt%jnh4h=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jnh4_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jnh4_plus_btm=0.0
     allocate(cobalt%jno3(isd:ied, jsd:jed, 1:nk))         ; cobalt%jno3=0.0
-    allocate(cobalt%jno3h(isd:ied, jsd:jed, 1:nk))        ; cobalt%jno3h=0.0
-    allocate(cobalt%jno3_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jno3_plus_btm=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jno3h(isd:ied, jsd:jed, 1:nk))        ; cobalt%jno3h=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jno3_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jno3_plus_btm=0.0
     allocate(cobalt%jo2(isd:ied, jsd:jed, 1:nk))          ; cobalt%jo2=0.0
-    allocate(cobalt%jo2h(isd:ied, jsd:jed, 1:nk))         ; cobalt%jo2h=0.0
-    allocate(cobalt%jo2_plus_btm(isd:ied, jsd:jed, 1:nk)) ; cobalt%jo2_plus_btm=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jo2h(isd:ied, jsd:jed, 1:nk))         ; cobalt%jo2h=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jo2_plus_btm(isd:ied, jsd:jed, 1:nk)) ; cobalt%jo2_plus_btm=0.0
     allocate(cobalt%jpdet(isd:ied, jsd:jed, 1:nk))        ; cobalt%jpdet=0.0
     allocate(cobalt%jpdet_fast(isd:ied, jsd:jed, 1:nk))   ; cobalt%jpdet_fast=0.0
     allocate(cobalt%jpo4(isd:ied, jsd:jed, 1:nk))         ; cobalt%jpo4=0.0
-    allocate(cobalt%jpo4h(isd:ied, jsd:jed, 1:nk))        ; cobalt%jpo4h=0.0
-    allocate(cobalt%jpo4_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jpo4_plus_btm=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jpo4h(isd:ied, jsd:jed, 1:nk))        ; cobalt%jpo4h=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jpo4_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jpo4_plus_btm=0.0
     allocate(cobalt%jsrdon(isd:ied, jsd:jed, 1:nk))       ; cobalt%jsrdon=0.0
     allocate(cobalt%jsrdop(isd:ied, jsd:jed, 1:nk))       ; cobalt%jsrdop=0.0
     allocate(cobalt%jsldon(isd:ied, jsd:jed, 1:nk))       ; cobalt%jsldon=0.0
@@ -7645,8 +8206,8 @@ contains
     allocate(cobalt%jsilg(isd:ied, jsd:jed, 1:nk))        ; cobalt%jsilg=0.0
     allocate(cobalt%jsimd(isd:ied, jsd:jed, 1:nk))        ; cobalt%jsimd=0.0
     allocate(cobalt%jsio4(isd:ied, jsd:jed, 1:nk))        ; cobalt%jsio4=0.0
-    allocate(cobalt%jsio4h(isd:ied, jsd:jed, 1:nk))        ; cobalt%jsio4h=0.0
-    allocate(cobalt%jsio4_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jsio4_plus_btm=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jsio4h(isd:ied, jsd:jed, 1:nk))        ; cobalt%jsio4h=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jsio4_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jsio4_plus_btm=0.0
     allocate(cobalt%jprod_fed(isd:ied, jsd:jed, 1:nk))    ; cobalt%jprod_fed=0.0
     allocate(cobalt%jprod_fedet(isd:ied, jsd:jed, 1:nk))  ; cobalt%jprod_fedet=0.0
     allocate(cobalt%jprod_ndet(isd:ied, jsd:jed, 1:nk))   ; cobalt%jprod_ndet=0.0
@@ -7669,7 +8230,7 @@ contains
     allocate(cobalt%jdic_caco3_nerbur(isd:ied, jsd:jed, 1:nk)); cobalt%jdic_caco3_nerbur=0.0
     ! >>
     allocate(cobalt%jprod_nh4(isd:ied, jsd:jed, 1:nk))    ; cobalt%jprod_nh4=0.0
-    allocate(cobalt%jprod_nh4_plus_btm(isd:ied, jsd:jed, 1:nk))    ; cobalt%jprod_nh4_plus_btm=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jprod_nh4_plus_btm(isd:ied, jsd:jed, 1:nk))    ; cobalt%jprod_nh4_plus_btm=0.0
     allocate(cobalt%jprod_po4(isd:ied, jsd:jed, 1:nk))    ; cobalt%jprod_po4=0.0
     allocate(cobalt%det_jzloss_n(isd:ied, jsd:jed, 1:nk)) ; cobalt%det_jzloss_n=0.0
     allocate(cobalt%det_jzloss_p(isd:ied, jsd:jed, 1:nk)) ; cobalt%det_jzloss_p=0.0
@@ -7680,9 +8241,9 @@ contains
     allocate(cobalt%det_jhploss_fe(isd:ied, jsd:jed, 1:nk)); cobalt%det_jhploss_fe=0.0
     allocate(cobalt%det_jhploss_si(isd:ied, jsd:jed, 1:nk)); cobalt%det_jhploss_si=0.0
     allocate(cobalt%jdiss_cadet_arag(isd:ied, jsd:jed, 1:nk)); cobalt%jdiss_cadet_arag=0.0
-    allocate(cobalt%jdiss_cadet_arag_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jdiss_cadet_arag_plus_btm=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jdiss_cadet_arag_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jdiss_cadet_arag_plus_btm=0.0
     allocate(cobalt%jdiss_cadet_calc(isd:ied, jsd:jed, 1:nk)); cobalt%jdiss_cadet_calc=0.0
-    allocate(cobalt%jdiss_cadet_calc_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jdiss_cadet_calc_plus_btm=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%jdiss_cadet_calc_plus_btm(isd:ied, jsd:jed, 1:nk)); cobalt%jdiss_cadet_calc_plus_btm=0.0
     allocate(cobalt%jdiss_sidet(isd:ied, jsd:jed, 1:nk))  ; cobalt%jdiss_sidet=0.0
     allocate(cobalt%jremin_ndet(isd:ied, jsd:jed, 1:nk))  ; cobalt%jremin_ndet=0.0
     allocate(cobalt%jremin_ndet_fast(isd:ied, jsd:jed, 1:nk)); cobalt%jremin_ndet_fast=0.0
@@ -7703,7 +8264,7 @@ contains
     allocate(cobalt%hp_o2lim(isd:ied, jsd:jed, 1:nk))     ; cobalt%hp_o2lim=0.0
     allocate(cobalt%hp_temp_lim(isd:ied, jsd:jed, 1:nk))  ; cobalt%hp_temp_lim=0.0
     allocate(cobalt%irr_inst(isd:ied, jsd:jed, 1:nk))     ; cobalt%irr_inst=0.0
-    allocate(cobalt%irr_mix(isd:ied, jsd:jed, 1:nk))      ; cobalt%irr_mix=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%irr_mix(isd:ied, jsd:jed, 1:nk))      ; cobalt%irr_mix=0.0
     allocate(cobalt%irr_aclm_inst(isd:ied, jsd:jed, 1:nk))   ; cobalt%irr_aclm_inst=0.0
     allocate(cobalt%jno3denit_wc(isd:ied, jsd:jed, 1:nk)) ; cobalt%jno3denit_wc=0.0
     allocate(cobalt%juptake_no3amx(isd:ied, jsd:jed, 1:nk))   ; cobalt%juptake_no3amx=0.0
@@ -7714,18 +8275,18 @@ contains
     allocate(cobalt%jnamx(isd:ied, jsd:jed, 1:nk)) ; cobalt%jnamx=0.0
     allocate(cobalt%omega_arag(isd:ied, jsd:jed, 1:nk))   ; cobalt%omega_arag=0.0
     allocate(cobalt%omega_calc(isd:ied, jsd:jed, 1:nk))   ; cobalt%omega_calc=0.0
-    allocate(cobalt%tot_layer_int_c(isd:ied, jsd:jed,1:nk))  ; cobalt%tot_layer_int_c=0.0
-    allocate(cobalt%tot_layer_int_fe(isd:ied, jsd:jed,1:nk)) ; cobalt%tot_layer_int_fe=0.0
-    allocate(cobalt%tot_layer_int_n(isd:ied, jsd:jed, 1:nk)) ; cobalt%tot_layer_int_n=0.0
-    allocate(cobalt%tot_layer_int_p(isd:ied, jsd:jed, 1:nk)) ; cobalt%tot_layer_int_p=0.0
-    allocate(cobalt%tot_layer_int_si(isd:ied, jsd:jed, 1:nk)); cobalt%tot_layer_int_si=0.0
-    allocate(cobalt%tot_layer_int_o2(isd:ied, jsd:jed, 1:nk)); cobalt%tot_layer_int_o2=0.0
-    allocate(cobalt%tot_layer_int_alk(isd:ied, jsd:jed, 1:nk)); cobalt%tot_layer_int_alk=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%tot_layer_int_c(isd:ied, jsd:jed,1:nk))  ; cobalt%tot_layer_int_c=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%tot_layer_int_fe(isd:ied, jsd:jed,1:nk)) ; cobalt%tot_layer_int_fe=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%tot_layer_int_n(isd:ied, jsd:jed, 1:nk)) ; cobalt%tot_layer_int_n=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%tot_layer_int_p(isd:ied, jsd:jed, 1:nk)) ; cobalt%tot_layer_int_p=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%tot_layer_int_si(isd:ied, jsd:jed, 1:nk)); cobalt%tot_layer_int_si=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%tot_layer_int_o2(isd:ied, jsd:jed, 1:nk)); cobalt%tot_layer_int_o2=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%tot_layer_int_alk(isd:ied, jsd:jed, 1:nk)); cobalt%tot_layer_int_alk=0.0
     allocate(cobalt%total_filter_feeding(isd:ied,jsd:jed,1:nk)); cobalt%total_filter_feeding=0.0
-    allocate(cobalt%nlg_diatoms(isd:ied, jsd:jed, 1:nk)); cobalt%nlg_diatoms=0.0
-    allocate(cobalt%nmd_diatoms(isd:ied, jsd:jed, 1:nk)); cobalt%nmd_diatoms=0.0
-    allocate(cobalt%nlg_misc(isd:ied, jsd:jed, 1:nk)); cobalt%nlg_misc=0.0
-    allocate(cobalt%nmd_misc(isd:ied, jsd:jed, 1:nk)); cobalt%nmd_misc=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%nlg_diatoms(isd:ied, jsd:jed, 1:nk)); cobalt%nlg_diatoms=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%nmd_diatoms(isd:ied, jsd:jed, 1:nk)); cobalt%nmd_diatoms=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%nlg_misc(isd:ied, jsd:jed, 1:nk)); cobalt%nlg_misc=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%nmd_misc(isd:ied, jsd:jed, 1:nk)); cobalt%nmd_misc=0.0
     allocate(cobalt%zt(isd:ied, jsd:jed, 1:nk))           ; cobalt%zt=0.0
     allocate(cobalt%b_alk(isd:ied, jsd:jed))              ; cobalt%b_alk=0.0
     allocate(cobalt%b_dic(isd:ied, jsd:jed))              ; cobalt%b_dic=0.0
@@ -7769,12 +8330,12 @@ contains
     allocate(cobalt%fp_burial(isd:ied, jsd:jed))          ; cobalt%fp_burial=0.0
 !==============================================================================================================
 ! JGJ 2016/08/08 CMIP6 OcnBgchem
-    allocate(cobalt%dissoc(isd:ied, jsd:jed, 1:nk))        ; cobalt%dissoc=0.0
-    allocate(cobalt%o2sat(isd:ied, jsd:jed, 1:nk))         ; cobalt%o2sat=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%dissoc(isd:ied, jsd:jed, 1:nk))        ; cobalt%dissoc=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%o2sat(isd:ied, jsd:jed, 1:nk))         ; cobalt%o2sat=0.0
     allocate(cobalt%remoc(isd:ied, jsd:jed, 1:nk))         ; cobalt%remoc=0.0
-    allocate(cobalt%tot_layer_int_doc(isd:ied, jsd:jed, 1:nk)); cobalt%tot_layer_int_doc=0.0
-    allocate(cobalt%tot_layer_int_poc(isd:ied, jsd:jed, 1:nk)); cobalt%tot_layer_int_poc=0.0
-    allocate(cobalt%tot_layer_int_dic(isd:ied, jsd:jed, 1:nk)); cobalt%tot_layer_int_dic=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%tot_layer_int_doc(isd:ied, jsd:jed, 1:nk)); cobalt%tot_layer_int_doc=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%tot_layer_int_poc(isd:ied, jsd:jed, 1:nk)); cobalt%tot_layer_int_poc=0.0
+    ! wjj: moved to generic_COBALT_register_diag (2026-10-20): allocate(cobalt%tot_layer_int_dic(isd:ied, jsd:jed, 1:nk)); cobalt%tot_layer_int_dic=0.0
     allocate(cobalt%f_alk_int_100(isd:ied, jsd:jed))       ; cobalt%f_alk_int_100=0.0
     allocate(cobalt%f_dic_int_100(isd:ied, jsd:jed))       ; cobalt%f_dic_int_100=0.0
     allocate(cobalt%f_din_int_100(isd:ied, jsd:jed))       ; cobalt%f_din_int_100=0.0
@@ -8048,7 +8609,7 @@ contains
        deallocate(phyto(n)%juptake_no3)
        deallocate(phyto(n)%juptake_po4)
        deallocate(phyto(n)%uptake_p_2_n)
-       deallocate(phyto(n)%jprod_n)
+       if (allocated(phyto(n)%jprod_n)) deallocate(phyto(n)%jprod_n)  ! wjj: modified (2026-10-20)
        deallocate(phyto(n)%liebig_lim)
        deallocate(phyto(n)%mu)
        deallocate(phyto(n)%po4lim)
@@ -8085,7 +8646,7 @@ contains
     ! bacteria
     deallocate(bact(1)%f_n)
     deallocate(bact(1)%jzloss_n)
-    deallocate(bact(1)%jzloss_p)
+    if (allocated(bact(1)%jzloss_p)) deallocate(bact(1)%jzloss_p)  ! wjj: modified (2026-10-20)
     deallocate(bact(1)%jvirloss_n)
     deallocate(bact(1)%jvirloss_p)
     deallocate(bact(1)%jhploss_n)
@@ -8104,9 +8665,9 @@ contains
     do n = 1, NUM_ZOO
        deallocate(zoo(n)%f_n)
        deallocate(zoo(n)%jzloss_n)
-       deallocate(zoo(n)%jzloss_p)
+       if (allocated(zoo(n)%jzloss_p)) deallocate(zoo(n)%jzloss_p)  ! wjj: modified (2026-10-20)
        deallocate(zoo(n)%jhploss_n)
-       deallocate(zoo(n)%jhploss_p)
+       if (allocated(zoo(n)%jhploss_p)) deallocate(zoo(n)%jhploss_p)  ! wjj: modified (2026-10-20)
        deallocate(zoo(n)%jingest_n)
        deallocate(zoo(n)%jingest_p)
        deallocate(zoo(n)%jingest_sio2)
@@ -8156,7 +8717,7 @@ contains
     deallocate(cobalt%f_silg)
     deallocate(cobalt%f_simd)
     deallocate(cobalt%f_sio4)
-    deallocate(cobalt%co3_sol_arag)
+    if (allocated(cobalt%co3_sol_arag)) deallocate(cobalt%co3_sol_arag)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%co3_sol_calc)
     deallocate(cobalt%f_chl)
     deallocate(cobalt%f_nh3)
@@ -8202,16 +8763,16 @@ contains
     deallocate(cobalt%jnmdz)
     deallocate(cobalt%jnlgz)
     deallocate(cobalt%jalk)
-    deallocate(cobalt%jalkh)
-    deallocate(cobalt%jalk_plus_btm)
+    if (allocated(cobalt%jalkh)) deallocate(cobalt%jalkh)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%jalk_plus_btm)) deallocate(cobalt%jalk_plus_btm)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%jcadet_arag)
     deallocate(cobalt%jcadet_calc)
     deallocate(cobalt%jdic)
-    deallocate(cobalt%jdich)
-    deallocate(cobalt%jdic_plus_btm)
-    deallocate(cobalt%jdin_plus_btm)
+    if (allocated(cobalt%jdich)) deallocate(cobalt%jdich)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%jdic_plus_btm)) deallocate(cobalt%jdic_plus_btm)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%jdin_plus_btm)) deallocate(cobalt%jdin_plus_btm)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%jfed)
-    deallocate(cobalt%jfed_plus_btm)
+    if (allocated(cobalt%jfed_plus_btm)) deallocate(cobalt%jfed_plus_btm)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%jfedi)
     deallocate(cobalt%jfelg)
     deallocate(cobalt%jfemd)
@@ -8222,22 +8783,22 @@ contains
     deallocate(cobalt%jlith)
     deallocate(cobalt%jlithdet)
     deallocate(cobalt%jndet)
-    deallocate(cobalt%jndeth)
+    if (allocated(cobalt%jndeth)) deallocate(cobalt%jndeth)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%jndet_fast)
     deallocate(cobalt%jnh4)
-    deallocate(cobalt%jnh4h)
-    deallocate(cobalt%jnh4_plus_btm)
+    if (allocated(cobalt%jnh4h)) deallocate(cobalt%jnh4h)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%jnh4_plus_btm)) deallocate(cobalt%jnh4_plus_btm)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%jno3)
-    deallocate(cobalt%jno3h)
-    deallocate(cobalt%jno3_plus_btm)
+    if (allocated(cobalt%jno3h)) deallocate(cobalt%jno3h)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%jno3_plus_btm)) deallocate(cobalt%jno3_plus_btm)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%jo2)
-    deallocate(cobalt%jo2h)
-    deallocate(cobalt%jo2_plus_btm)
+    if (allocated(cobalt%jo2h)) deallocate(cobalt%jo2h)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%jo2_plus_btm)) deallocate(cobalt%jo2_plus_btm)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%jpdet)
     deallocate(cobalt%jpdet_fast)
     deallocate(cobalt%jpo4)
-    deallocate(cobalt%jpo4h)
-    deallocate(cobalt%jpo4_plus_btm)
+    if (allocated(cobalt%jpo4h)) deallocate(cobalt%jpo4h)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%jpo4_plus_btm)) deallocate(cobalt%jpo4_plus_btm)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%jsrdon)
     deallocate(cobalt%jsrdop)
     deallocate(cobalt%jsldon)
@@ -8246,8 +8807,8 @@ contains
     deallocate(cobalt%jsilg)
     deallocate(cobalt%jsimd)
     deallocate(cobalt%jsio4)
-    deallocate(cobalt%jsio4h)
-    deallocate(cobalt%jsio4_plus_btm)
+    if (allocated(cobalt%jsio4h)) deallocate(cobalt%jsio4h)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%jsio4_plus_btm)) deallocate(cobalt%jsio4_plus_btm)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%jprod_ndet)
     deallocate(cobalt%jprod_ndet_fast)
     deallocate(cobalt%jprod_pdet)
@@ -8269,7 +8830,7 @@ contains
     deallocate(cobalt%jdic_caco3_nerbur)
     ! >>
     deallocate(cobalt%jprod_nh4)
-    deallocate(cobalt%jprod_nh4_plus_btm)
+    if (allocated(cobalt%jprod_nh4_plus_btm)) deallocate(cobalt%jprod_nh4_plus_btm)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%jprod_po4)
     deallocate(cobalt%det_jzloss_n)
     deallocate(cobalt%det_jzloss_p)
@@ -8280,9 +8841,9 @@ contains
     deallocate(cobalt%det_jhploss_fe)
     deallocate(cobalt%det_jhploss_si)
     deallocate(cobalt%jdiss_cadet_arag)
-    deallocate(cobalt%jdiss_cadet_arag_plus_btm)
+    if (allocated(cobalt%jdiss_cadet_arag_plus_btm)) deallocate(cobalt%jdiss_cadet_arag_plus_btm)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%jdiss_cadet_calc)
-    deallocate(cobalt%jdiss_cadet_calc_plus_btm)
+    if (allocated(cobalt%jdiss_cadet_calc_plus_btm)) deallocate(cobalt%jdiss_cadet_calc_plus_btm)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%jdiss_sidet)
     deallocate(cobalt%jremin_ndet)
     deallocate(cobalt%jremin_ndet_fast)
@@ -8307,7 +8868,7 @@ contains
     deallocate(cobalt%hp_jingest_sio2)
     deallocate(cobalt%hp_jingest_fe)
     deallocate(cobalt%irr_inst)
-    deallocate(cobalt%irr_mix)
+    if (allocated(cobalt%irr_mix)) deallocate(cobalt%irr_mix)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%irr_aclm_inst)
     deallocate(cobalt%jno3denit_wc)
     deallocate(cobalt%juptake_no3amx)
@@ -8318,27 +8879,27 @@ contains
     deallocate(cobalt%jnamx)
     deallocate(cobalt%omega_arag)
     deallocate(cobalt%omega_calc)
-    deallocate(cobalt%tot_layer_int_c)
-    deallocate(cobalt%tot_layer_int_fe)
-    deallocate(cobalt%tot_layer_int_n)
-    deallocate(cobalt%tot_layer_int_p)
-    deallocate(cobalt%tot_layer_int_si)
-    deallocate(cobalt%tot_layer_int_alk)
-    deallocate(cobalt%tot_layer_int_o2)
+    if (allocated(cobalt%tot_layer_int_c)) deallocate(cobalt%tot_layer_int_c)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%tot_layer_int_fe)) deallocate(cobalt%tot_layer_int_fe)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%tot_layer_int_n)) deallocate(cobalt%tot_layer_int_n)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%tot_layer_int_p)) deallocate(cobalt%tot_layer_int_p)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%tot_layer_int_si)) deallocate(cobalt%tot_layer_int_si)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%tot_layer_int_alk)) deallocate(cobalt%tot_layer_int_alk)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%tot_layer_int_o2)) deallocate(cobalt%tot_layer_int_o2)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%total_filter_feeding)
-    deallocate(cobalt%nlg_diatoms)
-    deallocate(cobalt%nmd_diatoms)
-    deallocate(cobalt%nlg_misc)
-    deallocate(cobalt%nmd_misc)
+    if (allocated(cobalt%nlg_diatoms)) deallocate(cobalt%nlg_diatoms)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%nmd_diatoms)) deallocate(cobalt%nmd_diatoms)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%nlg_misc)) deallocate(cobalt%nlg_misc)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%nmd_misc)) deallocate(cobalt%nmd_misc)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%zt)
 !==============================================================================================================
 ! JGJ 2016/08/08 CMIP6 OcnBgchem
-    deallocate(cobalt%dissoc)
-    deallocate(cobalt%o2sat)
+    if (allocated(cobalt%dissoc)) deallocate(cobalt%dissoc)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%o2sat)) deallocate(cobalt%o2sat)  ! wjj: modified (2026-10-20)
     deallocate(cobalt%remoc)
-    deallocate(cobalt%tot_layer_int_doc)
-    deallocate(cobalt%tot_layer_int_poc)
-    deallocate(cobalt%tot_layer_int_dic)
+    if (allocated(cobalt%tot_layer_int_doc)) deallocate(cobalt%tot_layer_int_doc)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%tot_layer_int_poc)) deallocate(cobalt%tot_layer_int_poc)  ! wjj: modified (2026-10-20)
+    if (allocated(cobalt%tot_layer_int_dic)) deallocate(cobalt%tot_layer_int_dic)  ! wjj: modified (2026-10-20)
 
 !==============================================================================================================
 

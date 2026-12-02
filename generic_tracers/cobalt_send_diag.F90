@@ -178,19 +178,37 @@ module COBALT_send_diag
             call g_tracer_set_values(tracer_list,'dic','csurf',cobalt%co2_csurf,isd,jsd)
 
             do k = 1, nk ; do j = jsc, jec ; do i = isc, iec   !{
+              ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+              if (allocated(cobalt%co3_sol_arag)) then
               cobalt%co3_sol_arag(i,j,k) = cobalt%f_co3_ion(i,j,k) / max(cobalt%omega_arag(i,j,k),epsln)
+              endif  ! wjj: added (2026-10-20)
               cobalt%co3_sol_calc(i,j,k) = cobalt%f_co3_ion(i,j,k) / max(cobalt%omega_calc(i,j,k),epsln)
               ! Update diatom and misc phytoplankton groups for diagnostics
+              ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+              if (allocated(cobalt%nlg_diatoms)) then
               cobalt%nlg_diatoms(i,j,k)=phyto(LARGE)%f_n(i,j,k)*phyto(LARGE)%silim(i,j,k)
+              endif  ! wjj: added (2026-10-20)
+              ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+              if (allocated(cobalt%nmd_diatoms)) then
               cobalt%nmd_diatoms(i,j,k)=phyto(MEDIUM)%f_n(i,j,k)*phyto(MEDIUM)%silim(i,j,k)
+              endif  ! wjj: added (2026-10-20)
+              ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+              if (allocated(cobalt%nlg_misc)) then
               cobalt%nlg_misc(i,j,k)=phyto(LARGE)%f_n(i,j,k) - phyto(LARGE)%f_n(i,j,k)*phyto(LARGE)%silim(i,j,k)
+              endif  ! wjj: added (2026-10-20)
+              ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+              if (allocated(cobalt%nmd_misc)) then
               cobalt%nmd_misc(i,j,k)=phyto(MEDIUM)%f_n(i,j,k) - phyto(MEDIUM)%f_n(i,j,k)*phyto(MEDIUM)%silim(i,j,k)
+              endif  ! wjj: added (2026-10-20)
             enddo; enddo ; enddo !} i,j,k
 
           endif !} recalculate carbon system properties
 
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%co3_sol_arag)) then
           used = g_send_data(cobalt%id_co3_sol_arag, cobalt%co3_sol_arag, &
               model_time, rmask = grid_tmask(:,:,:), is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+              endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_co3_sol_calc, cobalt%co3_sol_calc, &
             model_time, rmask = grid_tmask(:,:,:), is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           used = g_send_data(cobalt%id_omega_arag, cobalt%omega_arag, &
@@ -203,14 +221,26 @@ module COBALT_send_diag
           used = g_send_data(cobalt%id_nphyto_tot, (cobalt%p_ndi(:,:,:,tau) +  &
             cobalt%p_nlg(:,:,:,tau) + cobalt%p_nmd(:,:,:,tau) + cobalt%p_nsm(:,:,:,tau)), &
             model_time, rmask = grid_tmask(:,:,:), is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%nlg_diatoms)) then
           used = g_send_data(cobalt%id_nlg_diatoms,cobalt%nlg_diatoms,&
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%nmd_diatoms)) then
           used = g_send_data(cobalt%id_nmd_diatoms,cobalt%nmd_diatoms,&
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%nlg_misc)) then
           used = g_send_data(cobalt%id_nlg_misc,cobalt%nlg_misc,&
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%nmd_misc)) then
           used = g_send_data(cobalt%id_nmd_misc,cobalt%nmd_misc,&
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           ! These diagnostics have not generally been used or tested and can generally be derived from 3D diagnostics
           ! Check in CMIP7 requests.  If so, confirm functionality
           used = g_send_data(cobalt%id_o2min, cobalt%o2min, &
@@ -290,8 +320,11 @@ module COBALT_send_diag
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc,ie_in=iec, je_in=jec)
           used = g_send_data(cobalt%id_sfc_co3_ion, cobalt%f_co3_ion(:,:,1), &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc,ie_in=iec, je_in=jec)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%co3_sol_arag)) then
           used = g_send_data(cobalt%id_sfc_co3_sol_arag, cobalt%co3_sol_arag(:,:,1),  &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc,ie_in=iec, je_in=jec)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_sfc_co3_sol_calc, cobalt%co3_sol_calc(:,:,1),  &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc,ie_in=iec, je_in=jec)
 
@@ -311,7 +344,10 @@ module COBALT_send_diag
             cobalt%btm_co3_sol_calc(i,j) = 0.0
             cobalt%btm_co3_ion(i,j) = 0.0
             cobalt%btm_omega_calc(i,j) = 0.0
+            ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+            if (allocated(cobalt%co3_sol_arag)) then
             cobalt%btm_omega_arag(i,j) = 0.0
+            endif  ! wjj: added (2026-10-20)
             k_bot(i,j) = 0
             k = grid_kmt(i,j)
             if (k .gt. 0) then !{
@@ -327,8 +363,11 @@ module COBALT_send_diag
                   cobalt%btm_dic(i,j) = cobalt%btm_dic(i,j) + cobalt%p_dic(i,j,k,tau)*rho_dzt(i,j,k)
                   cobalt%btm_temp(i,j) = cobalt%btm_temp(i,j) + Temp(i,j,k)*rho_dzt(i,j,k)
                   cobalt%btm_htotal(i,j) = cobalt%btm_htotal(i,j) + cobalt%f_htotal(i,j,k)*rho_dzt(i,j,k)
+                  ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+                  if (allocated(cobalt%co3_sol_arag)) then
                   cobalt%btm_co3_sol_arag(i,j) = cobalt%btm_co3_sol_arag(i,j) + &
                     cobalt%co3_sol_arag(i,j,k)*rho_dzt(i,j,k)
+                    endif  ! wjj: added (2026-10-20)
                   cobalt%btm_co3_sol_calc(i,j) = cobalt%btm_co3_sol_calc(i,j) + &
                     cobalt%co3_sol_calc(i,j,k)*rho_dzt(i,j,k)
                   cobalt%btm_co3_ion(i,j) = cobalt%btm_co3_ion(i,j) + cobalt%f_co3_ion(i,j,k)*rho_dzt(i,j,k)
@@ -343,7 +382,10 @@ module COBALT_send_diag
               cobalt%btm_alk(i,j)=cobalt%btm_alk(i,j)-cobalt%p_alk(i,j,k_bot(i,j),tau)*drho_dzt
               cobalt%btm_dic(i,j)=cobalt%btm_dic(i,j)-cobalt%p_dic(i,j,k_bot(i,j),tau)*drho_dzt
               cobalt%btm_htotal(i,j)=cobalt%btm_htotal(i,j)-cobalt%f_htotal(i,j,k_bot(i,j))*drho_dzt
+              ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+              if (allocated(cobalt%co3_sol_arag)) then
               cobalt%btm_co3_sol_arag(i,j)=cobalt%btm_co3_sol_arag(i,j)-cobalt%co3_sol_arag(i,j,k_bot(i,j))*drho_dzt
+              endif  ! wjj: added (2026-10-20)
               cobalt%btm_co3_sol_calc(i,j)=cobalt%btm_co3_sol_calc(i,j)-cobalt%co3_sol_calc(i,j,k_bot(i,j))*drho_dzt
               cobalt%btm_co3_ion(i,j)=cobalt%btm_co3_ion(i,j)-cobalt%f_co3_ion(i,j,k_bot(i,j))*drho_dzt
               ! convert back to moles kg-1
@@ -357,7 +399,10 @@ module COBALT_send_diag
               cobalt%btm_co3_ion(i,j)=cobalt%btm_co3_ion(i,j)/(cobalt%bottom_thickness*cobalt%Rho_0)
               ! calculate bottom saturation states
               cobalt%btm_omega_calc(i,j) = cobalt%btm_co3_ion(i,j)/cobalt%btm_co3_sol_calc(i,j)
+              ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+              if (allocated(cobalt%co3_sol_arag)) then
               cobalt%btm_omega_arag(i,j) = cobalt%btm_co3_ion(i,j)/cobalt%btm_co3_sol_arag(i,j)
+              endif  ! wjj: added (2026-10-20)
              endif
           enddo; enddo
           deallocate(rho_dzt_bot)
@@ -516,42 +561,72 @@ module COBALT_send_diag
           ! The carbon layer integral (organic + inorganic).  Note that this can be calculated with or without a constant
           ! background level of recalcitrant dissolved organic carbon by setting cobalt%doc_background. Since CMIP7 requested
           ! explicit pools only, the default was set to 0 from previous values ~40 micromoles kg-1.
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_c)) then
           cobalt%tot_layer_int_c(:,:,:) = (cobalt%p_dic(:,:,:,tau) + cobalt%doc_background + cobalt%p_cadet_arag(:,:,:,tau) +&
             cobalt%p_cadet_calc(:,:,:,tau) + cobalt%c_2_n * (cobalt%p_ndi(:,:,:,tau) + cobalt%p_nlg(:,:,:,tau) + &
             cobalt%p_nmd(:,:,:,tau) + cobalt%p_nsm(:,:,:,tau) + cobalt%p_nbact(:,:,:,tau) + cobalt%p_ldon(:,:,:,tau) + &
             cobalt%p_sldon(:,:,:,tau) + cobalt%p_srdon(:,:,:,tau) + cobalt%p_ndet(:,:,:,tau) + cobalt%p_ndet_fast(:,:,:,tau) + &
             cobalt%p_nsmz(:,:,:,tau) + cobalt%p_nmdz(:,:,:,tau) + cobalt%p_nlgz(:,:,:,tau))) * rho_dzt(:,:,:)
+            endif  ! wjj: added (2026-10-20)
 
           ! dissolved organic component also includes an optional background doc (0 by default)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_doc)) then
           cobalt%tot_layer_int_doc(:,:,:) = (cobalt%c_2_n * (cobalt%p_ldon(:,:,:,tau) + cobalt%p_sldon(:,:,:,tau) + &
             cobalt%p_srdon(:,:,:,tau)) + cobalt%doc_background) * rho_dzt(:,:,:)
+            endif  ! wjj: added (2026-10-20)
 
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_poc)) then
           cobalt%tot_layer_int_poc(:,:,:) = (cobalt%p_ndi(:,:,:,tau) + cobalt%p_nlg(:,:,:,tau) + cobalt%p_nmd(:,:,:,tau) + &
             cobalt%p_nsm(:,:,:,tau) + cobalt%p_nbact(:,:,:,tau) + cobalt%p_ndet(:,:,:,tau) + cobalt%p_ndet_fast(:,:,:,tau) + &
             cobalt%p_nsmz(:,:,:,tau) + cobalt%p_nmdz(:,:,:,tau) + cobalt%p_nlgz(:,:,:,tau))*cobalt%c_2_n*rho_dzt(:,:,:)
+            endif  ! wjj: added (2026-10-20)
 
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_dic)) then
           cobalt%tot_layer_int_dic(:,:,:) = cobalt%p_dic(:,:,:,tau)*rho_dzt(:,:,:)
+          endif  ! wjj: added (2026-10-20)
 
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_fe)) then
           cobalt%tot_layer_int_fe(:,:,:) = (cobalt%p_fed(:,:,:,tau) + cobalt%p_fedi(:,:,:,tau) + cobalt%p_felg(:,:,:,tau) + &
             cobalt%p_femd(:,:,:,tau) + cobalt%p_fesm(:,:,:,tau) + cobalt%p_fedet(:,:,:,tau)) * rho_dzt(:,:,:)
+            endif  ! wjj: added (2026-10-20)
 
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_n)) then
           cobalt%tot_layer_int_n(:,:,:) = (cobalt%p_no3(:,:,:,tau) + cobalt%p_nh4(:,:,:,tau) + cobalt%p_ndi(:,:,:,tau) + &
             cobalt%p_nlg(:,:,:,tau) + cobalt%p_nmd(:,:,:,tau) + cobalt%p_nsm(:,:,:,tau) + cobalt%p_nbact(:,:,:,tau) + &
             cobalt%p_ldon(:,:,:,tau) + cobalt%p_sldon(:,:,:,tau) + cobalt%p_srdon(:,:,:,tau) + cobalt%p_ndet(:,:,:,tau) + &
             cobalt%p_ndet_fast(:,:,:,tau) + cobalt%p_nsmz(:,:,:,tau) + cobalt%p_nmdz(:,:,:,tau) + cobalt%p_nlgz(:,:,:,tau)) * rho_dzt(:,:,:)
+            endif  ! wjj: added (2026-10-20)
 
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_p)) then
           cobalt%tot_layer_int_p(:,:,:) = (cobalt%p_po4(:,:,:,tau) + cobalt%p_pdi(:,:,:,tau) + cobalt%p_plg(:,:,:,tau) + &
             cobalt%p_pmd(:,:,:,tau) + cobalt%p_psm(:,:,:,tau) + cobalt%p_ldop(:,:,:,tau) + cobalt%p_sldop(:,:,:,tau) + &
             cobalt%p_srdop(:,:,:,tau) + cobalt%p_pdet(:,:,:,tau) + cobalt%p_pdet_fast(:,:,:,tau) + bact(1)%q_p_2_n*cobalt%p_nbact(:,:,:,tau) + &
             zoo(1)%q_p_2_n*cobalt%p_nsmz(:,:,:,tau) + zoo(2)%q_p_2_n*cobalt%p_nmdz(:,:,:,tau) + &
             zoo(3)%q_p_2_n*cobalt%p_nlgz(:,:,:,tau))*rho_dzt(:,:,:)
+            endif  ! wjj: added (2026-10-20)
 
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_si)) then
           cobalt%tot_layer_int_si(:,:,:) = (cobalt%p_sio4(:,:,:,tau) + cobalt%p_silg(:,:,:,tau) + &
             cobalt%p_simd(:,:,:,tau) + cobalt%p_sidet(:,:,:,tau)) * rho_dzt(:,:,:)
+            endif  ! wjj: added (2026-10-20)
 
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_o2)) then
           cobalt%tot_layer_int_o2(:,:,:) = cobalt%p_o2(:,:,:,tau)*rho_dzt(:,:,:)
+          endif  ! wjj: added (2026-10-20)
 
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_alk)) then
           cobalt%tot_layer_int_alk(:,:,:) = cobalt%p_alk(:,:,:,tau)*rho_dzt(:,:,:)
+          endif  ! wjj: added (2026-10-20)
 
           do j = jsc, jec ; do i = isc, iec !{
             cobalt%wc_vert_int_c(i,j) = 0.0
@@ -568,43 +643,94 @@ module COBALT_send_diag
 
           do j = jsc, jec ; do i = isc, iec ; do k = 1, nk  !{
             ! Tracers ("tot_layer_int" variables already multiplied by "rho_dzt", so just sum over k to get moles m-2)
+            ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+            if (allocated(cobalt%tot_layer_int_c)) then
             cobalt%wc_vert_int_c(i,j) = cobalt%wc_vert_int_c(i,j) + &
               cobalt%tot_layer_int_c(i,j,k)*grid_tmask(i,j,k)
+              endif  ! wjj: added (2026-10-20)
+            ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+            if (allocated(cobalt%tot_layer_int_dic)) then
             cobalt%wc_vert_int_dic(i,j) = cobalt%wc_vert_int_dic(i,j) + &
               cobalt%tot_layer_int_dic(i,j,k)*grid_tmask(i,j,k)
+              endif  ! wjj: added (2026-10-20)
+            ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+            if (allocated(cobalt%tot_layer_int_doc)) then
             cobalt%wc_vert_int_doc(i,j) = cobalt%wc_vert_int_doc(i,j) + &
               cobalt%tot_layer_int_doc(i,j,k)*grid_tmask(i,j,k)
+              endif  ! wjj: added (2026-10-20)
+            ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+            if (allocated(cobalt%tot_layer_int_poc)) then
             cobalt%wc_vert_int_poc(i,j) = cobalt%wc_vert_int_poc(i,j) + &
               cobalt%tot_layer_int_poc(i,j,k)*grid_tmask(i,j,k)
+              endif  ! wjj: added (2026-10-20)
+            ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+            if (allocated(cobalt%tot_layer_int_n)) then
             cobalt%wc_vert_int_n(i,j) = cobalt%wc_vert_int_n(i,j) + &
               cobalt%tot_layer_int_n(i,j,k)*grid_tmask(i,j,k)
+              endif  ! wjj: added (2026-10-20)
+            ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+            if (allocated(cobalt%tot_layer_int_p)) then
             cobalt%wc_vert_int_p(i,j) = cobalt%wc_vert_int_p(i,j) + &
               cobalt%tot_layer_int_p(i,j,k)*grid_tmask(i,j,k)
+              endif  ! wjj: added (2026-10-20)
+            ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+            if (allocated(cobalt%tot_layer_int_fe)) then
             cobalt%wc_vert_int_fe(i,j) = cobalt%wc_vert_int_fe(i,j) + &
               cobalt%tot_layer_int_fe(i,j,k)*grid_tmask(i,j,k)
+              endif  ! wjj: added (2026-10-20)
+            ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+            if (allocated(cobalt%tot_layer_int_si)) then
             cobalt%wc_vert_int_si(i,j) = cobalt%wc_vert_int_si(i,j) + &
               cobalt%tot_layer_int_si(i,j,k)*grid_tmask(i,j,k)
+              endif  ! wjj: added (2026-10-20)
+            ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+            if (allocated(cobalt%tot_layer_int_o2)) then
             cobalt%wc_vert_int_o2(i,j) = cobalt%wc_vert_int_o2(i,j) + &
               cobalt%tot_layer_int_o2(i,j,k)*grid_tmask(i,j,k)
+              endif  ! wjj: added (2026-10-20)
+            ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+            if (allocated(cobalt%tot_layer_int_alk)) then
             cobalt%wc_vert_int_alk(i,j) = cobalt%wc_vert_int_alk(i,j) + &
               cobalt%tot_layer_int_alk(i,j,k)*grid_tmask(i,j,k)
+              endif  ! wjj: added (2026-10-20)
           enddo; enddo; enddo  !} i,j,k
 
           ! send layer integral diag
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_c)) then
           used = g_send_data(cobalt%id_tot_layer_int_c, cobalt%tot_layer_int_c,&
             model_time, rmask = grid_tmask,is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_fe)) then
           used = g_send_data(cobalt%id_tot_layer_int_fe,cobalt%tot_layer_int_fe,&
             model_time, rmask = grid_tmask,is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_n)) then
           used = g_send_data(cobalt%id_tot_layer_int_n,cobalt%tot_layer_int_n,&
             model_time, rmask = grid_tmask,is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_p)) then
           used = g_send_data(cobalt%id_tot_layer_int_p,cobalt%tot_layer_int_p,&
             model_time, rmask = grid_tmask,is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_si)) then
           used = g_send_data(cobalt%id_tot_layer_int_si,cobalt%tot_layer_int_si,&
             model_time, rmask = grid_tmask,is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_o2)) then
           used = g_send_data(cobalt%id_tot_layer_int_o2,cobalt%tot_layer_int_o2,&
             model_time, rmask = grid_tmask,is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%tot_layer_int_alk)) then
           used = g_send_data(cobalt%id_tot_layer_int_alk,cobalt%tot_layer_int_alk,&
             model_time, rmask = grid_tmask,is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
 
           ! send water column integral diag
           used = g_send_data(cobalt%id_wc_vert_int_c, cobalt%wc_vert_int_c, &
@@ -904,10 +1030,16 @@ module COBALT_send_diag
           used = g_send_data(cobalt%id_dissic, cobalt%p_dic(:,:,:,tau) * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           ! Does not include background organic carbon values in accordance with CMIP request
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%dissoc)) then
           cobalt%dissoc(:,:,:) = cobalt%c_2_n * (cobalt%p_ldon(:,:,:,tau) + cobalt%p_sldon(:,:,:,tau) + &
             cobalt%p_srdon(:,:,:,tau) )
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%dissoc)) then
           used = g_send_data(cobalt%id_dissoc,  cobalt%dissoc * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_phyc, (cobalt%p_nlg(:,:,:,tau) + cobalt%p_nmd(:,:,:,tau) + &
             cobalt%p_nsm(:,:,:,tau) + cobalt%p_ndi(:,:,:,tau)) * cobalt%c_2_n * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
@@ -924,14 +1056,22 @@ module COBALT_send_diag
           ! Includes only aragonite detritus, so concentration will be small relative to total particulate aragonite
           used = g_send_data(cobalt%id_arag,  cobalt%p_cadet_arag(:,:,:,tau) * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%nlg_diatoms) .and. &
+              allocated(cobalt%nmd_diatoms)) then
           used = g_send_data(cobalt%id_phydiat, (cobalt%nlg_diatoms+cobalt%nmd_diatoms)*cobalt%c_2_n*cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_phydiaz,  cobalt%p_ndi(:,:,:,tau) * cobalt%c_2_n * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           used = g_send_data(cobalt%id_phypico,  cobalt%p_nsm(:,:,:,tau) * cobalt%c_2_n * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%nlg_misc) .and. &
+              allocated(cobalt%nmd_misc)) then
           used = g_send_data(cobalt%id_phymisc,  (cobalt%nlg_misc + cobalt%nmd_misc) * cobalt%c_2_n*cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_zmicro,  cobalt%p_nsmz(:,:,:,tau) * cobalt%c_2_n * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           used = g_send_data(cobalt%id_zmeso,  (cobalt%p_nlgz(:,:,:,tau)+cobalt%p_nmdz(:,:,:,tau)) * &
@@ -944,14 +1084,20 @@ module COBALT_send_diag
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           used = g_send_data(cobalt%id_o2_cmip, cobalt%p_o2(:,:,:,tau) * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%o2sat)) then
           used = g_send_data(cobalt%id_o2sat, cobalt%o2sat, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_co3, cobalt%f_co3_ion*cobalt%Rho_0, &
             model_time, rmask = grid_tmask,is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           used = g_send_data(cobalt%id_co3satcalc, cobalt%co3_sol_calc * cobalt%Rho_0, &
             model_time, rmask = grid_tmask,is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%co3_sol_arag)) then
           used = g_send_data(cobalt%id_co3satarag, cobalt%co3_sol_arag * cobalt%Rho_0, &
             model_time, rmask = grid_tmask,is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           ! Nutrients
           used = g_send_data(cobalt%id_no3_cmip, cobalt%p_no3(:,:,:,tau) * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
@@ -967,18 +1113,26 @@ module COBALT_send_diag
           used = g_send_data(cobalt%id_chl_cmip, cobalt%f_chl * cobalt%Rho_0 / 1.0e9, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           ! Chlorophyll for other phytoplankton groups derived from biomass and Chl:C ratios
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%nlg_diatoms) .and. &
+              allocated(cobalt%nmd_diatoms)) then
           used = g_send_data(cobalt%id_chldiat, (phyto(LARGE)%theta * cobalt%nlg_diatoms + &
             phyto(MEDIUM)%theta * cobalt%nmd_diatoms) * cobalt%c_2_n * cobalt%Rho_0 * 12.0e-3, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_chldiaz,  phyto(DIAZO)%theta * cobalt%p_ndi(:,:,:,tau) * &
             cobalt%c_2_n * cobalt%Rho_0 * 12.0e-3, &
             model_time, rmask = grid_tmask,is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           used = g_send_data(cobalt%id_chlpico,  phyto(SMALL)%theta * cobalt%p_nsm(:,:,:,tau) * &
             cobalt%c_2_n * cobalt%Rho_0 * 12.0e-3, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%nlg_misc) .and. &
+              allocated(cobalt%nmd_misc)) then
           used = g_send_data(cobalt%id_chlmisc, (phyto(LARGE)%theta * cobalt%nlg_misc + &
             phyto(MEDIUM)%theta * cobalt%nmd_misc) * cobalt%c_2_n*cobalt%Rho_0*12.0e-3, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           ! Aggregate Particulate C, N, P, Fe and Si pools
           used = g_send_data(cobalt%id_poc, (cobalt%p_ndi(:,:,:,tau) + cobalt%p_nlg(:,:,:,tau) + &
             cobalt%p_nmd(:,:,:,tau) + cobalt%p_nsm(:,:,:,tau) + cobalt%p_nbact(:,:,:,tau) + &
@@ -1148,8 +1302,11 @@ module COBALT_send_diag
           !
           used = g_send_data(cobalt%id_dissicos, cobalt%p_dic(:,:,1,tau) * cobalt%Rho_0, &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%dissoc)) then
           used = g_send_data(cobalt%id_dissocos, cobalt%dissoc(:,:,1) * cobalt%Rho_0, &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_phycos, (cobalt%p_nlg(:,:,1,tau) + cobalt%p_nmd(:,:,1,tau) +  &
             cobalt%p_nsm(:,:,1,tau) + cobalt%p_ndi(:,:,1,tau)) * cobalt%c_2_n * cobalt%Rho_0, &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
@@ -1166,16 +1323,24 @@ module COBALT_send_diag
           ! Includes only aragonite detritus, so concentration will be small relative to total particulate aragonite
           used = g_send_data(cobalt%id_aragos, cobalt%p_cadet_arag(:,:,1,tau) * cobalt%Rho_0, &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%nlg_diatoms) .and. &
+              allocated(cobalt%nmd_diatoms)) then
           used = g_send_data(cobalt%id_phydiatos, (cobalt%nlg_diatoms(:,:,1) + cobalt%nmd_diatoms(:,:,1)) * &
             cobalt%c_2_n * cobalt%Rho_0, model_time, rmask = grid_tmask(:,:,1), &
             is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_phydiazos, cobalt%p_ndi(:,:,1,tau) * cobalt%c_2_n * cobalt%Rho_0, &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
           used = g_send_data(cobalt%id_phypicoos, cobalt%p_nsm(:,:,1,tau) * cobalt%c_2_n * cobalt%Rho_0, &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%nlg_misc) .and. &
+              allocated(cobalt%nmd_misc)) then
           used = g_send_data(cobalt%id_phymiscos, (cobalt%nlg_misc(:,:,1) + cobalt%nmd_misc(:,:,1)) * &
             cobalt%c_2_n * cobalt%Rho_0, model_time, rmask = grid_tmask(:,:,1), &
             is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_zmicroos, cobalt%p_nsmz(:,:,1,tau) * cobalt%c_2_n * cobalt%Rho_0, &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
           used = g_send_data(cobalt%id_zmesoos, (cobalt%p_nlgz(:,:,1,tau)+cobalt%p_nmdz(:,:,1,tau)) * &
@@ -1187,8 +1352,11 @@ module COBALT_send_diag
             model_time, rmask = grid_tmask(:,:,1),is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
           used = g_send_data(cobalt%id_o2os, cobalt%p_o2(:,:,1,tau) * cobalt%Rho_0, &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%o2sat)) then
           used = g_send_data(cobalt%id_o2satos,  cobalt%o2sat(:,:,1), &
             model_time, rmask = grid_tmask(:,:,1),is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_no3os,  cobalt%p_no3(:,:,1,tau) * cobalt%Rho_0, &
             model_time, rmask = grid_tmask(:,:,1),is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
           used = g_send_data(cobalt%id_nh4os,  cobalt%p_nh4(:,:,1,tau) * cobalt%Rho_0, &
@@ -1203,18 +1371,26 @@ module COBALT_send_diag
           ! ug kg-1 * kg m-3 / 1.0e9 ug kg-1 = kg Chl m-3
           used = g_send_data(cobalt%id_chlos,  cobalt%f_chl(:,:,1) * cobalt%Rho_0 / 1.0e9, &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%nlg_diatoms) .and. &
+              allocated(cobalt%nmd_diatoms)) then
           used = g_send_data(cobalt%id_chldiatos,  (phyto(LARGE)%theta(:,:,1) * cobalt%nlg_diatoms(:,:,1) + &
             phyto(MEDIUM)%theta(:,:,1) * cobalt%nmd_diatoms(:,:,1)) * cobalt%c_2_n * cobalt%Rho_0 * 12.0e-3, &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_chldiazos,  phyto(DIAZO)%theta(:,:,1) * cobalt%p_ndi(:,:,1,tau) * &
             cobalt%c_2_n * cobalt%Rho_0 * 12.0e-3, model_time, rmask = grid_tmask(:,:,1), &
             is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
           used = g_send_data(cobalt%id_chlpicoos,  phyto(SMALL)%theta(:,:,1) * cobalt%p_nsm(:,:,1,tau) * &
             cobalt%c_2_n * cobalt%Rho_0 * 12.0e-3, model_time, rmask = grid_tmask(:,:,1), &
             is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%nlg_misc) .and. &
+              allocated(cobalt%nmd_misc)) then
           used = g_send_data(cobalt%id_chlmiscos,  (phyto(LARGE)%theta(:,:,1) * cobalt%nlg_misc(:,:,1) + &
             phyto(MEDIUM)%theta(:,:,1) * cobalt%nmd_misc(:,:,1)) * cobalt%c_2_n * cobalt%Rho_0 * 12.0e-3, &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_ponos, (cobalt%p_ndi(:,:,1,tau) + cobalt%p_nlg(:,:,1,tau) + &
             cobalt%p_nmd(:,:,1,tau) + cobalt%p_nsm(:,:,1,tau) + cobalt%p_nbact(:,:,1,tau) + &
   	        cobalt%p_ndet(:,:,1,tau) + cobalt%p_ndet_fast(:,:,1,tau) + cobalt%p_nsmz(:,:,1,tau) + &
@@ -1246,8 +1422,11 @@ module COBALT_send_diag
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
           used = g_send_data(cobalt%id_co3satcalcos,  cobalt%co3_sol_calc(:,:,1) * cobalt%Rho_0,  &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%co3_sol_arag)) then
           used = g_send_data(cobalt%id_co3sataragos,  cobalt%co3_sol_arag(:,:,1) * cobalt%Rho_0,  &
             model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
+            endif  ! wjj: added (2026-10-20)
           ! PENDING: Does CMIP want this?  Do we have them?
           !used = g_send_data(cobalt%id_dissicnatos, (define quantity), &
           !  model_time, rmask = grid_tmask(:,:,1), is_in=isc, js_in=jsc, ie_in=iec, je_in=jec)
@@ -1409,8 +1588,11 @@ module COBALT_send_diag
               model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
             used = g_send_data(phyto(n)%id_juptake_po4, phyto(n)%juptake_po4,   &
               model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+            if (allocated(phyto(1)%jprod_n)) then
             used = g_send_data(phyto(n)%id_jprod_n, phyto(n)%jprod_n, &
               model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+              endif  ! wjj: added (2026-10-20)
             used = g_send_data(phyto(n)%id_liebig_lim,phyto(n)%liebig_lim, &
               model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
             used = g_send_data(phyto(n)%id_mu, phyto(n)%mu, &
@@ -1465,8 +1647,11 @@ module COBALT_send_diag
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           used = g_send_data(bact(1)%id_jvirloss_n, bact(1)%jvirloss_n, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(bact(1)%jzloss_p)) then
           used = g_send_data(bact(1)%id_jzloss_p, bact(1)%jzloss_p, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(bact(1)%id_jvirloss_p, bact(1)%jvirloss_p, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           used = g_send_data(bact(1)%id_juptake_ldon, bact(1)%juptake_ldon, &
@@ -1496,10 +1681,16 @@ module COBALT_send_diag
               model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
             used = g_send_data(zoo(n)%id_jhploss_n, zoo(n)%jhploss_n, &
               model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+            if (allocated(zoo(1)%jzloss_p)) then
             used = g_send_data(zoo(n)%id_jzloss_p, zoo(n)%jzloss_p, &
               model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+              endif  ! wjj: added (2026-10-20)
+            ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+            if (allocated(zoo(1)%jhploss_p)) then
             used = g_send_data(zoo(n)%id_jhploss_p, zoo(n)%jhploss_p, &
               model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+              endif  ! wjj: added (2026-10-20)
             used = g_send_data(zoo(n)%id_jingest_n, zoo(n)%jingest_n, &
               model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
             used = g_send_data(zoo(n)%id_jingest_p, zoo(n)%jingest_p, &
@@ -1577,8 +1768,11 @@ module COBALT_send_diag
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           used = g_send_data(cobalt%id_jprod_nh4, cobalt%jprod_nh4, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jprod_nh4_plus_btm)) then
           used = g_send_data(cobalt%id_jprod_nh4_plus_btm, cobalt%jprod_nh4_plus_btm, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_jprod_po4, cobalt%jprod_po4, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           used = g_send_data(cobalt%id_jprod_fed, cobalt%jprod_fed, &
@@ -1659,8 +1853,11 @@ module COBALT_send_diag
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           used = g_send_data(cobalt%id_irr_inst, cobalt%irr_inst, &
             model_time, rmask = grid_tmask(:,:,:), is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%irr_mix)) then
           used = g_send_data(cobalt%id_irr_mix, cobalt%irr_mix, &
             model_time, rmask = grid_tmask(:,:,:), is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_irr_aclm_inst, cobalt%irr_aclm_inst, &
             model_time, rmask = grid_tmask(:,:,:), is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           used = g_send_data(cobalt%id_irr_aclm, cobalt%f_irr_aclm, &
@@ -1965,58 +2162,103 @@ module COBALT_send_diag
           !
           used = g_send_data(cobalt%id_jalk, cobalt%jalk, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jalkh)) then
           used = g_send_data(cobalt%id_jalkh, cobalt%jalkh, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jalk_plus_btm)) then
           used = g_send_data(cobalt%id_jalk_plus_btm, cobalt%jalk_plus_btm, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jdiss_cadet_arag_plus_btm)) then
           used = g_send_data(cobalt%id_jdiss_cadet_arag_plus_btm, cobalt%jdiss_cadet_arag_plus_btm, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jdiss_cadet_calc_plus_btm)) then
           used = g_send_data(cobalt%id_jdiss_cadet_calc_plus_btm, cobalt%jdiss_cadet_calc_plus_btm, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_jdic, cobalt%jdic, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jdich)) then
           used = g_send_data(cobalt%id_jdich, cobalt%jdich, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_jno3, cobalt%jno3, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jno3h)) then
           used = g_send_data(cobalt%id_jno3h, cobalt%jno3h, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_jpo4, cobalt%jpo4, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jpo4h)) then
           used = g_send_data(cobalt%id_jpo4h, cobalt%jpo4h, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_jsio4, cobalt%jsio4, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jsio4h)) then
           used = g_send_data(cobalt%id_jsio4h, cobalt%jsio4h, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jdic_plus_btm)) then
           used = g_send_data(cobalt%id_jdic_plus_btm, cobalt%jdic_plus_btm, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_jnh4, cobalt%jnh4, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jnh4h)) then
           used = g_send_data(cobalt%id_jnh4h, cobalt%jnh4h, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_jndet, cobalt%jndet, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jndeth)) then
           used = g_send_data(cobalt%id_jndeth, cobalt%jndeth, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_jndet_fast, cobalt%jndet_fast, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jnh4_plus_btm)) then
           used = g_send_data(cobalt%id_jnh4_plus_btm, cobalt%jnh4_plus_btm, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jo2_plus_btm)) then
           used = g_send_data(cobalt%id_jo2_plus_btm, cobalt%jo2_plus_btm, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_jo2, cobalt%jo2, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jo2h)) then
           used = g_send_data(cobalt%id_jo2h, cobalt%jo2h, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
 
           !
           ! CMIP marine biogeochemical fluxes and other fields
           !
           ! Note: *rho_dzt/dzt in unescessarily complex, now just multiply by cobalt%Rho_0
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           used = g_send_data(cobalt%id_pp,  (phyto(DIAZO)%jprod_n +  phyto(LARGE)%jprod_n + &
             phyto(MEDIUM)%jprod_n + phyto(SMALL)%jprod_n) * cobalt%Rho_0 * cobalt%c_2_n, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_pnitrate,  (phyto(DIAZO)%juptake_no3 +  phyto(LARGE)%juptake_no3 + &
             phyto(MEDIUM)%juptake_no3 + phyto(SMALL)%juptake_no3) * cobalt%Rho_0 * cobalt%c_2_n, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
@@ -2032,34 +2274,73 @@ module COBALT_send_diag
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           used = g_send_data(cobalt%id_parag,  cobalt%jprod_cadet_arag * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jprod_nh4_plus_btm)) then
           used = g_send_data(cobalt%id_remoc, cobalt%jprod_nh4_plus_btm*cobalt%c_2_n*cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jdiss_cadet_calc_plus_btm)) then
           used = g_send_data(cobalt%id_dcalc,  cobalt%jdiss_cadet_calc_plus_btm*cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jdiss_cadet_arag_plus_btm)) then
           used = g_send_data(cobalt%id_darag,  cobalt%jdiss_cadet_arag_plus_btm*cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           used = g_send_data(cobalt%id_ppdiat, (phyto(LARGE)%jprod_n * phyto(LARGE)%silim + &
             phyto(MEDIUM)%jprod_n * phyto(MEDIUM)%silim) * cobalt%Rho_0 * cobalt%c_2_n,  &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           used = g_send_data(cobalt%id_ppdiaz,  phyto(DIAZO)%jprod_n * cobalt%Rho_0 * cobalt%c_2_n,  &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           used = g_send_data(cobalt%id_pppico,  phyto(SMALL)%jprod_n *  cobalt%Rho_0 * cobalt%c_2_n,  &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(phyto(1)%jprod_n)) then
           used = g_send_data(cobalt%id_ppmisc, ((phyto(LARGE)%jprod_n * (1.0 - phyto(LARGE)%silim)) + &
             (phyto(MEDIUM)%jprod_n * (1.0 - phyto(MEDIUM)%silim))) * cobalt%Rho_0 * cobalt%c_2_n,  &
             model_time, rmask = grid_tmask,  is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jdic_plus_btm)) then
           used = g_send_data(cobalt%id_bddtdic, cobalt%jdic_plus_btm * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jdin_plus_btm)) then
           used = g_send_data(cobalt%id_bddtdin, cobalt%jdin_plus_btm * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jpo4_plus_btm)) then
           used = g_send_data(cobalt%id_bddtdip, cobalt%jpo4_plus_btm * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jfed_plus_btm)) then
           used = g_send_data(cobalt%id_bddtdife, cobalt%jfed_plus_btm * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jsio4_plus_btm)) then
           used = g_send_data(cobalt%id_bddtdisi, cobalt%jsio4_plus_btm * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
+          ! wjj: added (2026-10-20), COBALT diag-only array is allocated only when a diagnostic needs it
+          if (allocated(cobalt%jalk_plus_btm)) then
           used = g_send_data(cobalt%id_bddtalk, cobalt%jalk_plus_btm * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
+            endif  ! wjj: added (2026-10-20)
           used = g_send_data(cobalt%id_fescav, cobalt%jfe_ads * cobalt%Rho_0, &
             model_time, rmask = grid_tmask, is_in=isc, js_in=jsc, ks_in=1,ie_in=iec, je_in=jec, ke_in=nk)
           used = g_send_data(cobalt%id_fediss, cobalt%jremin_fedet * cobalt%Rho_0, &
